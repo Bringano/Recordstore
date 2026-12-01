@@ -2,7 +2,7 @@ package se.yrgo.recordservice.domain.music.product;
 
 import jakarta.persistence.*;
 import se.yrgo.recordservice.domain.music.albums.Album;
-import se.yrgo.recordservice.domain.music.Label;
+import se.yrgo.recordservice.domain.music.RecordLabel;
 import se.yrgo.recordservice.domain.Product;
 
 import java.util.Date;
@@ -11,10 +11,6 @@ import java.util.Set;
 
 @Entity
 public class MusicProduct extends Product {
-
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
 
     @ManyToOne
     @JoinColumn(name = "album_id")
@@ -28,8 +24,11 @@ public class MusicProduct extends Product {
     private Date releaseDate;
     private String pressing;
 
+    @Column(unique = true)
+    private Long discogsReleaseId;
+
     @ManyToMany
-    private Set<Label> labels  = new HashSet<>();
+    private Set<RecordLabel> recordLabels = new HashSet<>();
 
     public MusicProduct() {
     }
@@ -74,11 +73,11 @@ public class MusicProduct extends Product {
         this.pressing = pressing;
     }
 
-    public Set<Label> getLabels() {
-        return labels;
+    public Set<RecordLabel> getLabels() {
+        return recordLabels;
     }
 
-    public void setLabels(Set<Label> labels) {
-        this.labels = labels;
+    public void setLabels(Set<RecordLabel> recordLabels) {
+        this.recordLabels = recordLabels;
     }
 }

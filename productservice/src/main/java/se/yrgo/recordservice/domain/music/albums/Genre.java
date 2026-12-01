@@ -9,6 +9,9 @@ public class Genre {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Column(unique = true)
+    private Long discogsId;
+
     @Column(unique = true, nullable = false)
     private String name;
 

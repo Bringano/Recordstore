@@ -20,6 +20,9 @@ public class Album {
 
     @ManyToMany
     private Set<Genre> genres = new HashSet<>();
+
+    @Column(unique = true)
+    private Long discogsMasterId;
     private String info;
 
     public Album() {

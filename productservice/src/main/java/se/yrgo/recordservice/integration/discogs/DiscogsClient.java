@@ -4,6 +4,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
+import se.yrgo.recordservice.integration.discogs.dto.DiscogsArtistDto;
 import se.yrgo.recordservice.integration.discogs.dto.DiscogsReleaseDto;
 
 @Component
@@ -56,7 +57,12 @@ public class DiscogsClient {
                 .body(DiscogsReleaseDto.class);
     }
 
-    //getArtist()
-    //getLabel()
+    public DiscogsArtistDto getArtist(Long artistId) {
+        return restClient.get()
+                .uri("/artists/{id}", artistId)
+                .retrieve()
+                .body(DiscogsArtistDto.class);
+    }
+    // getLabel()
     //getMasterRelease()
 }
