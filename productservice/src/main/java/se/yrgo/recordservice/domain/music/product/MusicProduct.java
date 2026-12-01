@@ -73,11 +73,19 @@ public class MusicProduct extends Product {
         this.pressing = pressing;
     }
 
-    public Set<RecordLabel> getLabels() {
+    public Set<RecordLabel> getRecordLabels() {
         return recordLabels;
     }
 
-    public void setLabels(Set<RecordLabel> recordLabels) {
+    public void setRecordLabels(Set<RecordLabel> recordLabels) {
         this.recordLabels = recordLabels;
+    }
+
+    public Long getDiscogsReleaseId() {
+        return discogsReleaseId;
+    }
+
+    public void setDiscogsReleaseId(Long discogsReleaseId) {
+        this.discogsReleaseId = discogsReleaseId;
     }
 }

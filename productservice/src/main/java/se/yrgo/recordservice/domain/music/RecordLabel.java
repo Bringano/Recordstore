@@ -11,4 +11,27 @@ public class RecordLabel {
     @Column(unique = true)
     private Long discogsId;
     private String name;
+
+    public RecordLabel() {
+    }
+
+    public Long getId() {
+        return id;
+    }
+
+    public Long getDiscogsId() {
+        return discogsId;
+    }
+
+    public void setDiscogsId(Long discogsId) {
+        this.discogsId = discogsId;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public void setName(String name) {
+        this.name = name;
+    }
 }
