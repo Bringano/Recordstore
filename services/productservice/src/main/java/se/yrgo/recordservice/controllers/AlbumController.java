@@ -19,9 +19,7 @@ public class AlbumController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public AlbumResponse createAlbum(
-            @RequestBody CreateAlbumRequest request
-            ) {
+    public AlbumResponse createAlbum(@RequestBody CreateAlbumRequest request) {
         return albumService.createAlbum(request);
     }
 }
