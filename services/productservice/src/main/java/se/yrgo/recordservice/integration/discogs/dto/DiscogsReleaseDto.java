@@ -13,8 +13,10 @@ public record DiscogsReleaseDto(
         Integer year,
         List<DiscogsArtistDto> artists,
         List<DiscogsFormatDto> formats,
+        List<DiscogsRecordLabelDto> recordLabels,
         List<String> genres,
         List<String> styles,
         List<DiscogsImageDto> images
+
 ) {
 }

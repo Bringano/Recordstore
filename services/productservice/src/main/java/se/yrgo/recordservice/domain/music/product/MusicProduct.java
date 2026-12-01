@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import se.yrgo.recordservice.domain.music.albums.Album;
 import se.yrgo.recordservice.domain.music.RecordLabel;
 import se.yrgo.recordservice.domain.Product;
+import se.yrgo.recordservice.domain.music.stockitem.MusicProductStockItem;
 
 import java.util.Date;
 import java.util.HashSet;
@@ -29,6 +30,9 @@ public class MusicProduct extends Product {
 
     @ManyToMany
     private Set<RecordLabel> recordLabels = new HashSet<>();
+
+    @OneToMany(mappedBy = "musicProduct")
+    private Set<MusicProductStockItem> stockItems = new HashSet<>();
 
     public MusicProduct() {
     }
@@ -73,11 +77,27 @@ public class MusicProduct extends Product {
         this.pressing = pressing;
     }
 
-    public Set<RecordLabel> getLabels() {
+    public Set<RecordLabel> getRecordLabels() {
         return recordLabels;
     }
 
-    public void setLabels(Set<RecordLabel> recordLabels) {
+    public void setRecordLabels(Set<RecordLabel> recordLabels) {
         this.recordLabels = recordLabels;
+    }
+
+    public Long getDiscogsReleaseId() {
+        return discogsReleaseId;
+    }
+
+    public void setDiscogsReleaseId(Long discogsReleaseId) {
+        this.discogsReleaseId = discogsReleaseId;
+    }
+
+    public Set<MusicProductStockItem> getStockItems() {
+        return stockItems;
+    }
+
+    public void setStockItems(Set<MusicProductStockItem> stockItems) {
+        this.stockItems = stockItems;
     }
 }

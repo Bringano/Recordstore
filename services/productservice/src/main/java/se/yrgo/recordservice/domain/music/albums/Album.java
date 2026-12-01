@@ -79,4 +79,12 @@ public class Album {
     public void setInfo(String info) {
         this.info = info;
     }
+
+    public Long getDiscogsMasterId() {
+        return discogsMasterId;
+    }
+
+    public void setDiscogsMasterId(Long discogsMasterId) {
+        this.discogsMasterId = discogsMasterId;
+    }
 }
