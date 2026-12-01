@@ -1,6 +1,7 @@
 package se.yrgo.recordservice.service;
 
 import jakarta.transaction.Transactional;
+import org.springframework.stereotype.Service;
 import se.yrgo.recordservice.domain.music.RecordLabel;
 import se.yrgo.recordservice.domain.music.albums.Album;
 import se.yrgo.recordservice.domain.music.product.MusicProduct;
@@ -15,6 +16,7 @@ import se.yrgo.recordservice.repository.RecordLabelRepository;
 
 import java.awt.*;
 
+@Service
 public class MusicProductService {
 
     private final DiscogsClient discogsClient;
