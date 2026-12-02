@@ -57,4 +57,6 @@ public abstract class StockItem {
     public void setVersion(Long version) {
         this.version = version;
     }
+
+    public int getAvailableQuantity() { return quantity - reservedQuantity; }
 }
