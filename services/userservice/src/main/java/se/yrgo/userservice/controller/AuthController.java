@@ -12,6 +12,7 @@ import se.yrgo.userservice.dto.RegisterUserDto;
 import se.yrgo.userservice.dto.TokenDto;
 import se.yrgo.userservice.dto.UserDto;
 import se.yrgo.userservice.exception.InvalidCredentialsException;
+import se.yrgo.userservice.exception.InvalidPasswordException;
 import se.yrgo.userservice.exception.UserAlreadyExistsException;
 import se.yrgo.userservice.service.JwtService;
 import se.yrgo.userservice.service.UserService;
@@ -39,6 +40,8 @@ public class AuthController {
             return ResponseEntity.status(HttpStatus.CREATED).body(UserDto.fromUser(user));
         } catch (UserAlreadyExistsException e) {
             return ResponseEntity.status(HttpStatus.CONFLICT).body(e.getMessage());
+        } catch (InvalidPasswordException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Password must be longer than 6 characters");
         }
     }
 

@@ -5,6 +5,7 @@ import org.springframework.stereotype.Service;
 import se.yrgo.userservice.domain.Role;
 import se.yrgo.userservice.domain.User;
 import se.yrgo.userservice.exception.InvalidCredentialsException;
+import se.yrgo.userservice.exception.InvalidPasswordException;
 import se.yrgo.userservice.exception.UserAlreadyExistsException;
 import se.yrgo.userservice.exception.UserNotFoundException;
 import se.yrgo.userservice.repository.RoleRepository;
@@ -28,7 +29,11 @@ public class UserService {
         this.passwordEncoder = passwordEncoder;
     }
 
-    public User register(String email, String password, String username) throws UserAlreadyExistsException {
+    public User register(String email, String password, String username) throws UserAlreadyExistsException, InvalidPasswordException {
+        if (password == null || password.length() < 7) {
+            throw new InvalidPasswordException();
+        }
+
         if (userRepository.existsByEmail(email)) {
             throw new UserAlreadyExistsException("Email already in use");
         }
