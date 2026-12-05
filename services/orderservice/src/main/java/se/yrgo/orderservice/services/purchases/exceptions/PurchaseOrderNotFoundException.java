@@ -1,4 +1,4 @@
-package se.yrgo.orderservice.domain.purchases.exceptions;
+package se.yrgo.orderservice.services.purchases.exceptions;
 
 public class PurchaseOrderNotFoundException extends RuntimeException {
     public PurchaseOrderNotFoundException(String message) {

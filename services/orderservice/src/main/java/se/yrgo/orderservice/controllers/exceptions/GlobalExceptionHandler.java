@@ -8,8 +8,8 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import se.yrgo.orderservice.client.exceptions.ProductNotFoundException;
-import se.yrgo.orderservice.domain.purchases.exceptions.PurchaseOrderNotFoundException;
 import se.yrgo.orderservice.services.orders.exceptions.OrderNotFoundException;
+import se.yrgo.orderservice.services.purchases.exceptions.PurchaseOrderNotFoundException;
 import se.yrgo.orderservice.services.receipts.exceptions.ReceiptNotFoundException;
 
 @RestControllerAdvice
