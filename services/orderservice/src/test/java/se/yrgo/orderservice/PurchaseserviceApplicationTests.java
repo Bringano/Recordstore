@@ -1,4 +1,4 @@
-package se.yrgo.purchaseservice;
+package se.yrgo.orderservice;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
