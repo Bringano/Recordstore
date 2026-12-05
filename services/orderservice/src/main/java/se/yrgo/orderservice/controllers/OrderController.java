@@ -14,62 +14,54 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import se.yrgo.orderservice.controllers.requests.CreateOrderRequest;
-import se.yrgo.orderservice.controllers.responses.OrderResponse;
-import se.yrgo.orderservice.domain.orders.Order;
+import se.yrgo.orderservice.domain.orders.dto.OrderDto;
+import se.yrgo.orderservice.mapping.OrderMapper;
 import se.yrgo.orderservice.services.orders.OrderService;
+import se.yrgo.orderservice.services.orders.dto.CreateOrderDto;
 
 @RestController
 @RequestMapping("/api/orders")
 public class OrderController {
     private final OrderService service;
+    private final OrderMapper mapper;
 
-    public OrderController(OrderService service) {
+    public OrderController(OrderService service, OrderMapper mapper) {
         this.service = service;
+        this.mapper = mapper;
     }
 
     @PostMapping
-    public ResponseEntity<OrderResponse> createOrder(
+    public ResponseEntity<OrderDto> createOrder(
             @AuthenticationPrincipal Jwt jwt,
             @RequestBody CreateOrderRequest request) {
         Long userId = Long.valueOf(jwt.getSubject());
-        Order order = service.createOrder(userId, request.lines());
-        return ResponseEntity.status(HttpStatus.CREATED).body(OrderResponse.from(order));
+        CreateOrderDto dto = mapper.toDto(request, userId);
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.createOrder(dto));
     }
 
     @PostMapping("/{orderNumber}/confirm")
-    public ResponseEntity<OrderResponse> confirmOrder(@PathVariable String orderNumber) {
-        Order order = service.confirm(orderNumber);
-        return ResponseEntity.ok(OrderResponse.from(order));
+    public ResponseEntity<OrderDto> confirmOrder(@PathVariable String orderNumber) {
+        return ResponseEntity.ok(service.confirm(orderNumber));
     }
 
     @PostMapping("/{orderNumber}/cancel")
-    public ResponseEntity<OrderResponse> cancelOrder(@PathVariable String orderNumber) {
-        Order order = service.cancel(orderNumber);
-        return ResponseEntity.ok(OrderResponse.from(order));
+    public ResponseEntity<OrderDto> cancelOrder(@PathVariable String orderNumber) {
+        return ResponseEntity.ok(service.cancel(orderNumber));
     }
 
     @GetMapping
-    public ResponseEntity<List<OrderResponse>> getAllOrders() {
-        List<OrderResponse> orders = service.getAllOrders()
-                .stream()
-                .map(OrderResponse::from)
-                .toList();
-        return ResponseEntity.ok(orders);
+    public ResponseEntity<List<OrderDto>> getAllOrders() {
+        return ResponseEntity.ok(service.getAllOrders());
     }
 
     @GetMapping("/my")
-    public ResponseEntity<List<OrderResponse>> getMyOrders(@AuthenticationPrincipal Jwt jwt) {
+    public ResponseEntity<List<OrderDto>> getMyOrders(@AuthenticationPrincipal Jwt jwt) {
         Long userId = Long.valueOf(jwt.getSubject());
-        List<OrderResponse> orders = service.getOrdersByUser(userId)
-                .stream()
-                .map(OrderResponse::from)
-                .toList();
-        return ResponseEntity.ok(orders);
+        return ResponseEntity.ok(service.getOrdersByUser(userId));
     }
 
     @GetMapping("/{orderNumber}")
-    public ResponseEntity<OrderResponse> getByOrderNumber(@PathVariable String orderNumber) {
-        Order order = service.getByOrderNumber(orderNumber);
-        return ResponseEntity.ok(OrderResponse.from(order));
+    public ResponseEntity<OrderDto> getByOrderNumber(@PathVariable String orderNumber) {
+        return ResponseEntity.ok(service.getByOrderNumber(orderNumber));
     }
 }

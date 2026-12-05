@@ -12,8 +12,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import se.yrgo.orderservice.controllers.responses.ReceiptResponse;
-import se.yrgo.orderservice.domain.receipts.Receipt;
+import se.yrgo.orderservice.domain.receipts.dto.ReceiptDto;
 import se.yrgo.orderservice.services.receipts.ReceiptService;
 
 @RestController
@@ -26,24 +25,18 @@ public class ReceiptController {
     }
 
     @PostMapping("/{orderNumber}")
-    public ResponseEntity<ReceiptResponse> createReceipt(@PathVariable String orderNumber) {
-        Receipt receipt = receiptService.createReceipt(orderNumber);
-        return ResponseEntity.status(HttpStatus.CREATED).body(ReceiptResponse.from(receipt));
+    public ResponseEntity<ReceiptDto> createReceipt(@PathVariable String orderNumber) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(receiptService.createReceipt(orderNumber));
     }
 
     @GetMapping("/my")
-    public ResponseEntity<List<ReceiptResponse>> getMyReceipts(@AuthenticationPrincipal Jwt jwt) {
+    public ResponseEntity<List<ReceiptDto>> getMyReceipts(@AuthenticationPrincipal Jwt jwt) {
         Long userId = Long.valueOf(jwt.getSubject());
-        List<ReceiptResponse> receipts = receiptService.getReceiptsByUser(userId)
-                .stream()
-                .map(ReceiptResponse::from)
-                .toList();
-        return ResponseEntity.ok(receipts);
+        return ResponseEntity.ok(receiptService.getReceiptsByUser(userId));
     }
 
     @GetMapping("/{orderNumber}")
-    public ResponseEntity<ReceiptResponse> getReceipt(@PathVariable String orderNumber) {
-        Receipt receipt = receiptService.getReceiptByOrderNumber(orderNumber);
-        return ResponseEntity.ok(ReceiptResponse.from(receipt));
+    public ResponseEntity<ReceiptDto> getReceipt(@PathVariable String orderNumber) {
+        return ResponseEntity.ok(receiptService.getReceiptByOrderNumber(orderNumber));
     }
 }
