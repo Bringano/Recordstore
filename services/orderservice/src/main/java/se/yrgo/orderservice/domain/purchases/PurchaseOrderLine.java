@@ -5,6 +5,8 @@ import java.util.Objects;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -24,13 +26,23 @@ public class PurchaseOrderLine {
     @Column(nullable = false, precision = 12, scale = 2)
     private BigDecimal unitCost;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private Condition mediaCondition;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private Condition sleeveCondition;
+
     protected PurchaseOrderLine() {
     }
 
     public PurchaseOrderLine(
             Long productId,
             int quantity,
-            BigDecimal unitCost) {
+            BigDecimal unitCost,
+            Condition mediaCondition,
+            Condition sleeveCondition) {
         if (quantity <= 0) {
             throw new IllegalArgumentException("quantity must be > 0");
         }
@@ -40,6 +52,8 @@ public class PurchaseOrderLine {
         this.productId = Objects.requireNonNull(productId);
         this.quantity = quantity;
         this.unitCost = unitCost;
+        this.mediaCondition = Objects.requireNonNull(mediaCondition);
+        this.sleeveCondition = Objects.requireNonNull(sleeveCondition);
     }
 
     public Long getId() {
@@ -57,4 +71,13 @@ public class PurchaseOrderLine {
     public BigDecimal getUnitCost() {
         return unitCost;
     }
+
+    public Condition getMediaCondition() {
+        return mediaCondition;
+    }
+
+    public Condition getSleeveCondition() {
+        return sleeveCondition;
+    }
+
 }
