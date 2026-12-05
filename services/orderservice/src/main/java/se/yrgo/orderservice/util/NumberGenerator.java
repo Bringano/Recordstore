@@ -1,17 +1,16 @@
 package se.yrgo.orderservice.util;
 
-import java.time.*;
-import java.time.format.*;
-import java.util.*;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.UUID;
 
 /**
- * Utility class for generating unique receipt and order numbers.
+ * Utility class for generating unique order, purchase order and receipt numbers.
  * <p>
  * Numbers get the format {@code PREFIX-yyyyMMdd-XXXXXXXX},
- * where date is the systems current date and the suffix is
- * eight random uppercase hex-characters derived from {@link UUID}
- * <p>
- * 
+ * where the date is the system's current date and the suffix is
+ * eight random uppercase hex characters derived from {@link UUID}.
  */
 public final class NumberGenerator {
     private static final DateTimeFormatter DATE = DateTimeFormatter.BASIC_ISO_DATE;

@@ -1,7 +1,7 @@
 package se.yrgo.orderservice.domain.orders;
 
 import java.math.BigDecimal;
-import java.util.*;
+import java.util.Objects;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;

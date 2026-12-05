@@ -55,28 +55,23 @@ public class PurchaseOrderService {
 
     @Transactional
     public PurchaseOrderDto markArrived(String purchaseOrderNumber) {
-        PurchaseOrder purchaseOrder = getByPurchaseOrderNumber(purchaseOrderNumber);
+        PurchaseOrder purchaseOrder = findPurchaseOrder(purchaseOrderNumber);
         purchaseOrder.markArrived();
 
         List<StockReceivedItem> items = purchaseOrder.getLines().stream()
                 .map(this::toItem)
                 .toList();
-
         StockReceivedEvent event = new StockReceivedEvent(purchaseOrder.getId(), items);
-
         String jsonEvent = jsonMapper.writeValueAsString(event);
-
-        Outbox outbox = new Outbox("StockReceived", purchaseOrderNumber, jsonEvent);
-
-        outboxRepository.save(outbox);
+        outboxRepository.save(new Outbox("StockReceived", purchaseOrderNumber, jsonEvent));
 
         return mapper.toDto(purchaseOrder);
     }
 
-    private PurchaseOrder getByPurchaseOrderNumber(String purchaseOrderNumber) {
+    private PurchaseOrder findPurchaseOrder(String purchaseOrderNumber) {
         return purchaseOrderRepository.findByPurchaseOrderNumber(purchaseOrderNumber)
                 .orElseThrow(() -> new PurchaseOrderNotFoundException(
-                        "PurchaseOrder " + purchaseOrderNumber + " not found"));
+                        "Purchase order " + purchaseOrderNumber + " not found"));
     }
 
     private StockReceivedItem toItem(PurchaseOrderLine line) {

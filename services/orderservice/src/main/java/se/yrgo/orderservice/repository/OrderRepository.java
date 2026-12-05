@@ -1,10 +1,12 @@
 package se.yrgo.orderservice.repository;
 
-import java.util.*;
+import java.util.List;
+import java.util.Optional;
 
-import org.springframework.data.jpa.repository.*;
+import org.springframework.data.jpa.repository.JpaRepository;
 
-import se.yrgo.orderservice.domain.orders.*;
+import se.yrgo.orderservice.domain.orders.Order;
+import se.yrgo.orderservice.domain.orders.OrderStatus;
 
 public interface OrderRepository extends JpaRepository<Order, Long> {
     Optional<Order> findByOrderNumber(String orderNumber);

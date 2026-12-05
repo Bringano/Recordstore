@@ -15,7 +15,6 @@ import jakarta.persistence.Table;
 @Entity
 @Table(name = "outbox")
 public class Outbox {
-
     private static final int MAX_ATTEMPTS = 10;
 
     @Id

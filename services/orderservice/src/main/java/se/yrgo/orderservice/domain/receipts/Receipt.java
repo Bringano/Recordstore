@@ -1,12 +1,23 @@
 package se.yrgo.orderservice.domain.receipts;
 
-import java.math.*;
-import java.time.*;
-import java.util.*;
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 
-import jakarta.persistence.*;
-import se.yrgo.orderservice.domain.orders.*;
-import se.yrgo.orderservice.util.*;
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.OneToOne;
+import jakarta.persistence.Table;
+import se.yrgo.orderservice.domain.orders.Order;
+import se.yrgo.orderservice.domain.orders.OrderStatus;
+import se.yrgo.orderservice.util.NumberGenerator;
 
 @Entity
 @Table(name = "receipts")

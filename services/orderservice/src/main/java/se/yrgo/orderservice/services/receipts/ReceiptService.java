@@ -1,17 +1,20 @@
 package se.yrgo.orderservice.services.receipts;
 
-import java.util.*;
+import java.util.List;
 
-import org.springframework.stereotype.*;
+import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import se.yrgo.orderservice.domain.orders.*;
-import se.yrgo.orderservice.domain.receipts.*;
+import se.yrgo.orderservice.domain.orders.Order;
+import se.yrgo.orderservice.domain.orders.OrderLine;
+import se.yrgo.orderservice.domain.receipts.Receipt;
+import se.yrgo.orderservice.domain.receipts.ReceiptLine;
 import se.yrgo.orderservice.domain.receipts.dto.ReceiptDto;
 import se.yrgo.orderservice.mapping.ReceiptMapper;
-import se.yrgo.orderservice.repository.*;
-import se.yrgo.orderservice.services.orders.exceptions.*;
-import se.yrgo.orderservice.services.receipts.exceptions.*;
+import se.yrgo.orderservice.repository.OrderRepository;
+import se.yrgo.orderservice.repository.ReceiptRepository;
+import se.yrgo.orderservice.services.orders.exceptions.OrderNotFoundException;
+import se.yrgo.orderservice.services.receipts.exceptions.ReceiptNotFoundException;
 
 @Service
 public class ReceiptService {

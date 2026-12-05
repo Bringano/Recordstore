@@ -9,9 +9,9 @@ import se.yrgo.orderservice.domain.purchases.PurchaseStatus;
 public record PurchaseOrderDto(
         String purchaseOrderNumber,
         String supplier,
-        PurchaseStatus status,
         Instant createdAt,
+        PurchaseStatus status,
         Instant arrivedAt,
-        BigDecimal totalCost,
-        List<PurchaseOrderLineDto> lines) {
+        List<PurchaseOrderLineDto> lines,
+        BigDecimal totalCost) {
 }

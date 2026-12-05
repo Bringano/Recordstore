@@ -10,6 +10,6 @@ public record ReceiptDto(
         String orderNumber,
         Instant issuedAt,
         Long userId,
-        BigDecimal total,
-        List<ReceiptLineDto> lines) {
+        List<ReceiptLineDto> lines,
+        BigDecimal total) {
 }
