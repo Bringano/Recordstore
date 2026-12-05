@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import se.yrgo.orderservice.client.exceptions.ProductNotFoundException;
+import se.yrgo.orderservice.domain.purchases.exceptions.PurchaseOrderNotFoundException;
 import se.yrgo.orderservice.services.orders.exceptions.OrderNotFoundException;
 import se.yrgo.orderservice.services.receipts.exceptions.ReceiptNotFoundException;
 
@@ -16,6 +17,11 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(OrderNotFoundException.class)
     public ResponseEntity<ErrorResponse> handleOrderNotFound(OrderNotFoundException e) {
+        return build(HttpStatus.NOT_FOUND, e.getMessage());
+    }
+
+    @ExceptionHandler(PurchaseOrderNotFoundException.class)
+    public ResponseEntity<ErrorResponse> handlePurchaseOrderNotFound(PurchaseOrderNotFoundException e) {
         return build(HttpStatus.NOT_FOUND, e.getMessage());
     }
 
