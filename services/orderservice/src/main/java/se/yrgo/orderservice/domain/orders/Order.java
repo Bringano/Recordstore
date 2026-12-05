@@ -2,7 +2,9 @@ package se.yrgo.orderservice.domain.orders;
 
 import java.math.BigDecimal;
 import java.time.Instant;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
 
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
@@ -15,7 +17,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
-import se.yrgo.orderservice.util.*;
+import se.yrgo.orderservice.util.NumberGenerator;
 
 @Entity
 @Table(name = "orders")

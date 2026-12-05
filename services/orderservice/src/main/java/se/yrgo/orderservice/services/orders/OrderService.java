@@ -7,65 +7,82 @@ import org.springframework.transaction.annotation.Transactional;
 
 import se.yrgo.orderservice.client.ProductClient;
 import se.yrgo.orderservice.client.ProductInfo;
-import se.yrgo.orderservice.controllers.requests.OrderLineRequest;
 import se.yrgo.orderservice.domain.orders.Order;
 import se.yrgo.orderservice.domain.orders.OrderLine;
+import se.yrgo.orderservice.domain.orders.dto.OrderDto;
+import se.yrgo.orderservice.mapping.OrderMapper;
 import se.yrgo.orderservice.repository.OrderRepository;
+import se.yrgo.orderservice.services.orders.dto.CreateOrderDto;
+import se.yrgo.orderservice.services.orders.dto.CreateOrderLineDto;
 import se.yrgo.orderservice.services.orders.exceptions.OrderNotFoundException;
 
 @Service
 public class OrderService {
     private final OrderRepository orderRepository;
     private final ProductClient productClient;
+    private final OrderMapper mapper;
 
     public OrderService(
             OrderRepository orderRepository,
-            ProductClient productClient) {
+            ProductClient productClient,
+            OrderMapper mapper) {
         this.orderRepository = orderRepository;
         this.productClient = productClient;
+        this.mapper = mapper;
     }
 
     @Transactional
-    public Order createOrder(Long userId, List<OrderLineRequest> lines) {
-        Order order = new Order(userId);
-        for (OrderLineRequest line : lines) {
+    public OrderDto createOrder(CreateOrderDto dto) {
+        Order order = new Order(dto.userId());
+        for (CreateOrderLineDto line : dto.lines()) {
             ProductInfo p = productClient.getProduct(line.productId());
             order.addLine(new OrderLine(p.productId(), p.productName(), line.quantity(), p.price()));
         }
-        return orderRepository.save(order);
+        return mapper.toDto(orderRepository.save(order));
     }
 
     @Transactional
-    public Order addLine(String orderNumber, OrderLine line) {
-        Order order = getByOrderNumber(orderNumber);
+    public OrderDto addLine(String orderNumber, OrderLine line) {
+        Order order = findOrder(orderNumber);
         order.addLine(line);
-        return orderRepository.save(order);
+        return mapper.toDto(orderRepository.save(order));
     }
 
     @Transactional
-    public Order confirm(String orderNumber) {
-        Order order = getByOrderNumber(orderNumber);
+    public OrderDto confirm(String orderNumber) {
+        Order order = findOrder(orderNumber);
         order.confirm();
-        return orderRepository.save(order);
+        return mapper.toDto(orderRepository.save(order));
     }
 
     @Transactional
-    public Order cancel(String orderNumber) {
-        Order order = getByOrderNumber(orderNumber);
+    public OrderDto cancel(String orderNumber) {
+        Order order = findOrder(orderNumber);
         order.cancel();
-        return orderRepository.save(order);
+        return mapper.toDto(orderRepository.save(order));
     }
 
-    public List<Order> getAllOrders() {
-        return orderRepository.findAll();
+    @Transactional(readOnly = true)
+    public List<OrderDto> getAllOrders() {
+        return orderRepository.findAll().stream()
+                .map(mapper::toDto)
+                .toList();
     }
 
-    public Order getByOrderNumber(String orderNumber) {
+    @Transactional(readOnly = true)
+    public OrderDto getByOrderNumber(String orderNumber) {
+        return mapper.toDto(findOrder(orderNumber));
+    }
+
+    @Transactional(readOnly = true)
+    public List<OrderDto> getOrdersByUser(Long userId) {
+        return orderRepository.findByUserId(userId).stream()
+                .map(mapper::toDto)
+                .toList();
+    }
+
+    private Order findOrder(String orderNumber) {
         return orderRepository.findByOrderNumber(orderNumber)
                 .orElseThrow(() -> new OrderNotFoundException("Order " + orderNumber + " not found"));
-    }
-
-    public List<Order> getOrdersByUser(Long userId) {
-        return orderRepository.findByUserId(userId);
     }
 }

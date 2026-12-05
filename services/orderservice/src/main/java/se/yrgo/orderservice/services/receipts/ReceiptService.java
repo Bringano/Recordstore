@@ -1,30 +1,38 @@
 package se.yrgo.orderservice.services.receipts;
 
-import java.util.*;
+import java.util.List;
 
-import org.springframework.stereotype.*;
+import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import se.yrgo.orderservice.domain.orders.*;
-import se.yrgo.orderservice.domain.receipts.*;
-import se.yrgo.orderservice.repository.*;
-import se.yrgo.orderservice.services.orders.exceptions.*;
-import se.yrgo.orderservice.services.receipts.exceptions.*;
+import se.yrgo.orderservice.domain.orders.Order;
+import se.yrgo.orderservice.domain.orders.OrderLine;
+import se.yrgo.orderservice.domain.receipts.Receipt;
+import se.yrgo.orderservice.domain.receipts.ReceiptLine;
+import se.yrgo.orderservice.domain.receipts.dto.ReceiptDto;
+import se.yrgo.orderservice.mapping.ReceiptMapper;
+import se.yrgo.orderservice.repository.OrderRepository;
+import se.yrgo.orderservice.repository.ReceiptRepository;
+import se.yrgo.orderservice.services.orders.exceptions.OrderNotFoundException;
+import se.yrgo.orderservice.services.receipts.exceptions.ReceiptNotFoundException;
 
 @Service
 public class ReceiptService {
     private final ReceiptRepository receiptRepository;
     private final OrderRepository orderRepository;
+    private final ReceiptMapper mapper;
 
     public ReceiptService(
             ReceiptRepository receiptRepository,
-            OrderRepository orderRepository) {
+            OrderRepository orderRepository,
+            ReceiptMapper mapper) {
         this.receiptRepository = receiptRepository;
         this.orderRepository = orderRepository;
+        this.mapper = mapper;
     }
 
     @Transactional
-    public Receipt createReceipt(String orderNumber) {
+    public ReceiptDto createReceipt(String orderNumber) {
         if (receiptRepository.findByOrderNumber(orderNumber).isPresent()) {
             throw new IllegalStateException("Receipt already exists for order " + orderNumber);
         }
@@ -48,15 +56,20 @@ public class ReceiptService {
 
         order.complete();
 
-        return receipt;
+        return mapper.toDto(receipt);
     }
 
-    public Receipt getReceiptByOrderNumber(String orderNumber) {
+    @Transactional(readOnly = true)
+    public ReceiptDto getReceiptByOrderNumber(String orderNumber) {
         return receiptRepository.findByOrderNumber(orderNumber)
+                .map(mapper::toDto)
                 .orElseThrow(() -> new ReceiptNotFoundException("No receipt for order " + orderNumber));
     }
 
-    public List<Receipt> getReceiptsByUser(Long userId) {
-        return receiptRepository.findByUserId(userId);
+    @Transactional(readOnly = true)
+    public List<ReceiptDto> getReceiptsByUser(Long userId) {
+        return receiptRepository.findByUserId(userId).stream()
+                .map(mapper::toDto)
+                .toList();
     }
 }
