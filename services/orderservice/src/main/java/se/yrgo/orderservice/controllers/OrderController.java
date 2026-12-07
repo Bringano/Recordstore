@@ -4,6 +4,7 @@ import java.util.List;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -40,13 +41,19 @@ public class OrderController {
     }
 
     @PostMapping("/{orderNumber}/confirm")
-    public ResponseEntity<OrderDto> confirmOrder(@PathVariable String orderNumber) {
-        return ResponseEntity.ok(service.confirm(orderNumber));
+    public ResponseEntity<OrderDto> confirmOrder(
+            @PathVariable String orderNumber,
+            @AuthenticationPrincipal Jwt jwt,
+            Authentication auth) {
+        return ResponseEntity.ok(service.confirm(orderNumber, Long.valueOf(jwt.getSubject()), isAdmin(auth)));
     }
 
     @PostMapping("/{orderNumber}/cancel")
-    public ResponseEntity<OrderDto> cancelOrder(@PathVariable String orderNumber) {
-        return ResponseEntity.ok(service.cancel(orderNumber));
+    public ResponseEntity<OrderDto> cancelOrder(
+            @PathVariable String orderNumber,
+            @AuthenticationPrincipal Jwt jwt,
+            Authentication auth) {
+        return ResponseEntity.ok(service.cancel(orderNumber, Long.valueOf(jwt.getSubject()), isAdmin(auth)));
     }
 
     @GetMapping
@@ -61,7 +68,15 @@ public class OrderController {
     }
 
     @GetMapping("/{orderNumber}")
-    public ResponseEntity<OrderDto> getByOrderNumber(@PathVariable String orderNumber) {
-        return ResponseEntity.ok(service.getByOrderNumber(orderNumber));
+    public ResponseEntity<OrderDto> getByOrderNumber(
+            @PathVariable String orderNumber,
+            @AuthenticationPrincipal Jwt jwt,
+            Authentication auth) {
+        return ResponseEntity.ok(service.getByOrderNumber(orderNumber, Long.valueOf(jwt.getSubject()), isAdmin(auth)));
+    }
+
+    static boolean isAdmin(Authentication auth) {
+        return auth.getAuthorities().stream()
+                .anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()));
     }
 }

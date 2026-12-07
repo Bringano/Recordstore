@@ -32,13 +32,14 @@ public class ReceiptService {
     }
 
     @Transactional
-    public ReceiptDto createReceipt(String orderNumber) {
+    public ReceiptDto createReceipt(String orderNumber, Long userId, boolean admin) {
+        Order order = orderRepository.findByOrderNumber(orderNumber)
+                .filter(o -> admin || o.getUserId().equals(userId))
+                .orElseThrow(() -> new OrderNotFoundException("Order " + orderNumber + " not found"));
+
         if (receiptRepository.findByOrderNumber(orderNumber).isPresent()) {
             throw new IllegalStateException("Receipt already exists for order " + orderNumber);
         }
-
-        Order order = orderRepository.findByOrderNumber(orderNumber)
-                .orElseThrow(() -> new OrderNotFoundException("Order " + orderNumber + " not found"));
 
         Receipt receipt = new Receipt(
                 order,
@@ -60,8 +61,9 @@ public class ReceiptService {
     }
 
     @Transactional(readOnly = true)
-    public ReceiptDto getReceiptByOrderNumber(String orderNumber) {
+    public ReceiptDto getReceiptByOrderNumber(String orderNumber, Long userId, boolean admin) {
         return receiptRepository.findByOrderNumber(orderNumber)
+                .filter(r -> admin || r.getUserId().equals(userId))
                 .map(mapper::toDto)
                 .orElseThrow(() -> new ReceiptNotFoundException("No receipt for order " + orderNumber));
     }

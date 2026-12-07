@@ -49,15 +49,15 @@ public class OrderService {
     }
 
     @Transactional
-    public OrderDto confirm(String orderNumber) {
-        Order order = findOrder(orderNumber);
+    public OrderDto confirm(String orderNumber, Long userId, boolean admin) {
+        Order order = findOwnedOrder(orderNumber, userId, admin);
         order.confirm();
         return mapper.toDto(orderRepository.save(order));
     }
 
     @Transactional
-    public OrderDto cancel(String orderNumber) {
-        Order order = findOrder(orderNumber);
+    public OrderDto cancel(String orderNumber, Long userId, boolean admin) {
+        Order order = findOwnedOrder(orderNumber, userId, admin);
         order.cancel();
         return mapper.toDto(orderRepository.save(order));
     }
@@ -70,8 +70,8 @@ public class OrderService {
     }
 
     @Transactional(readOnly = true)
-    public OrderDto getByOrderNumber(String orderNumber) {
-        return mapper.toDto(findOrder(orderNumber));
+    public OrderDto getByOrderNumber(String orderNumber, Long userId, boolean admin) {
+        return mapper.toDto(findOwnedOrder(orderNumber, userId, admin));
     }
 
     @Transactional(readOnly = true)
@@ -84,5 +84,13 @@ public class OrderService {
     private Order findOrder(String orderNumber) {
         return orderRepository.findByOrderNumber(orderNumber)
                 .orElseThrow(() -> new OrderNotFoundException("Order " + orderNumber + " not found"));
+    }
+
+    private Order findOwnedOrder(String orderNumber, Long userId, boolean admin) {
+        Order order = findOrder(orderNumber);
+        if (!admin && !order.getUserId().equals(userId)) {
+            throw new OrderNotFoundException("Order " + orderNumber + " not found");
+        }
+        return order;
     }
 }
