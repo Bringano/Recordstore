@@ -2,22 +2,42 @@ package se.yrgo.recordservice.service;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import se.yrgo.recordservice.domain.StockItem;
 import se.yrgo.recordservice.domain.music.product.MusicProduct;
 import se.yrgo.recordservice.domain.music.stockitem.Condition;
 import se.yrgo.recordservice.domain.music.stockitem.MusicProductStockItem;
+import se.yrgo.recordservice.domain.reservation.Reservation;
+import se.yrgo.recordservice.domain.reservation.ReservationStatus;
+import se.yrgo.recordservice.dto.product.MusicStockResponse;
 import se.yrgo.recordservice.messaging.dto.StockReceivedEvent;
 import se.yrgo.recordservice.messaging.dto.StockReceivedItem;
 import se.yrgo.recordservice.repository.MusicProductRepository;
 import se.yrgo.recordservice.repository.MusicProductStockRepository;
+import se.yrgo.recordservice.repository.ReservationRepository;
+import se.yrgo.recordservice.repository.StockItemRepository;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 @Service
 public class StockService {
 
-    MusicProductStockRepository musicProductStockRepository;
-    MusicProductRepository musicProductRepository;
+    private final MusicProductStockRepository musicProductStockRepository;
+    private final MusicProductRepository musicProductRepository;
+    private final StockItemRepository stockItemRepository;
+    private final ReservationRepository reservationRepository;
+
+    public StockService(
+            MusicProductStockRepository musicProductStockRepository,
+            MusicProductRepository musicProductRepository, StockItemRepository stockItemRepository, ReservationRepository reservationRepository) {
+
+        this.musicProductStockRepository = musicProductStockRepository;
+        this.musicProductRepository = musicProductRepository;
+        this.stockItemRepository = stockItemRepository;
+        this.reservationRepository = reservationRepository;
+    }
 
     @Transactional
     public void addMusicStock(
@@ -78,5 +98,143 @@ public class StockService {
                     item.quantity()
             );
         }
+    }
+
+    @Transactional
+    public Reservation reserveStock(Long stockItemId, int quantity) {
+
+        if (quantity <= 0) {
+            throw new IllegalArgumentException(
+                    "Quantity must be positive"
+            );
+        }
+
+        StockItem item = stockItemRepository
+                .findLockedById(stockItemId)
+                .orElseThrow(() ->
+                        new IllegalArgumentException(
+                                "Stock item not found"
+                        ));
+
+        int available = item.getQuantity()
+                - item.getReservedQuantity();
+
+        if (available < quantity) {
+            throw new IllegalStateException(
+                    "Not enough stock available"
+            );
+        }
+
+        item.setReservedQuantity(
+                item.getReservedQuantity() + quantity
+        );
+
+        Reservation reservation = new Reservation();
+
+        reservation.setStockItem(item);
+        reservation.setQuantity(quantity);
+        reservation.setStatus(ReservationStatus.ACTIVE);
+        reservation.setExpiresAt(
+                LocalDateTime.now().plusMinutes(15)
+        );
+
+        return reservationRepository.save(reservation);
+    }
+
+    @Transactional
+    public void completeReservation(Long reservationId) {
+
+        Reservation reservation = reservationRepository
+                .findLockedById(reservationId)
+                .orElseThrow(() ->
+                        new IllegalArgumentException(
+                                "Reservation not found"
+                        ));
+
+        if (reservation.getStatus() == ReservationStatus.COMPLETED) {
+            return;
+        }
+
+        if (reservation.getStatus() != ReservationStatus.ACTIVE) {
+            throw new IllegalStateException(
+                    "Reservation is not active"
+            );
+        }
+
+        if (!reservation.getExpiresAt().isAfter(LocalDateTime.now())) {
+            throw new IllegalStateException(
+                    "Reservation has expired"
+            );
+        }
+
+        StockItem item = stockItemRepository
+                .findLockedById(reservation.getStockItem().getId())
+                .orElseThrow();
+
+        int quantity = reservation.getQuantity();
+
+        item.setQuantity(
+                item.getQuantity() - quantity
+        );
+
+        item.setReservedQuantity(
+                item.getReservedQuantity() - quantity
+        );
+
+        reservation.setStatus(ReservationStatus.COMPLETED);
+    }
+
+    @Transactional
+    public void cancelReservation(Long reservationId) {
+
+        Reservation reservation = reservationRepository
+                .findLockedById(reservationId)
+                .orElseThrow(() ->
+                        new IllegalArgumentException(
+                                "Reservation not found"
+                        ));
+
+        if (reservation.getStatus() == ReservationStatus.CANCELLED) {
+            return;
+        }
+
+        if (reservation.getStatus() != ReservationStatus.ACTIVE) {
+            throw new IllegalStateException(
+                    "Reservation cannot be cancelled"
+            );
+        }
+
+        StockItem item = stockItemRepository
+                .findLockedById(reservation.getStockItem().getId())
+                .orElseThrow();
+
+        item.setReservedQuantity(
+                item.getReservedQuantity()
+                        - reservation.getQuantity()
+        );
+
+        reservation.setStatus(ReservationStatus.CANCELLED);
+    }
+
+    @Transactional(readOnly = true)
+    public List<MusicStockResponse> getMusicStock(Long musicProductId) {
+
+        if (!musicProductRepository.existsById(musicProductId)) {
+            throw new IllegalArgumentException("Product not found");
+        }
+
+        return musicProductStockRepository
+                .findByMusicProduct_Id(musicProductId)
+                .stream()
+                .map(item -> new MusicStockResponse(
+                        item.getId(),
+                        item.getMediaCondition(),
+                        item.getSleeveCondition(),
+                        item.getPrice(),
+                        item.getQuantity(),
+                        item.getReservedQuantity(),
+                        item.getAvailableQuantity()
+                ))
+                .toList();
     }
 }

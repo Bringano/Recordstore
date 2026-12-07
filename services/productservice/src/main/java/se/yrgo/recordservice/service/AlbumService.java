@@ -105,6 +105,8 @@ public class AlbumService {
 
                             return artistRepository.save(newArtist);
                         });
+
+                album.getArtists().add(artist);
             }
         }
 

@@ -12,7 +12,6 @@ public class AlbumController {
 
     private final AlbumService albumService;
 
-
     public AlbumController(AlbumService albumService) {
         this.albumService = albumService;
     }

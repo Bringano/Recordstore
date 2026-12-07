@@ -13,6 +13,7 @@ public abstract class StockItem {
     private Long id;
 
     private BigDecimal price;
+    private BigDecimal salesPrice;
     private int quantity;
     private int reservedQuantity;
 
@@ -32,6 +33,14 @@ public abstract class StockItem {
 
     public void setPrice(BigDecimal price) {
         this.price = price;
+    }
+
+    public BigDecimal getSalesPrice() {
+        return salesPrice;
+    }
+
+    public void setSalesPrice(BigDecimal salesPrice) {
+        this.salesPrice = salesPrice;
     }
 
     public int getQuantity() {

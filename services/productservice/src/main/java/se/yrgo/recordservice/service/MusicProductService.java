@@ -1,6 +1,6 @@
 package se.yrgo.recordservice.service;
 
-import jakarta.transaction.Transactional;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.stereotype.Service;
 import se.yrgo.recordservice.domain.music.RecordLabel;
 import se.yrgo.recordservice.domain.music.albums.Album;
@@ -40,7 +40,7 @@ public class MusicProductService {
     }
 
     @Transactional
-   public MusicProductResponse createMusicProduct(CreateMusicProductRequest request) {
+    public MusicProductResponse createMusicProduct(CreateMusicProductRequest request) {
 
         if (musicProductRepository.existsByDiscogsReleaseId(request.discogsReleasId())) {
             throw new IllegalArgumentException(
@@ -67,12 +67,12 @@ public class MusicProductService {
 
         MusicProduct product = new MusicProduct();
 
+        product.setArticleNumber("MUS-" + releaseDto.id());
         product.setAlbum(album);
         product.setDiscogsReleaseId(releaseDto.id());
         product.setPackaging(request.packagin());
         product.setPackagingProperty(request.packagingProperty());
         product.setPressing(request.pressing());
-
 
 
         if (releaseDto.recordLabels() != null) {
@@ -101,5 +101,23 @@ public class MusicProductService {
                 saved.getDiscogsReleaseId(),
                 saved.getPackaging()
         );
-   }
+    }
+
+    @Transactional(readOnly = true)
+    public MusicProductResponse getMusicProduct(Long id) {
+
+        MusicProduct product = musicProductRepository
+                .findById(id)
+                .orElseThrow(() ->
+                        new IllegalArgumentException(
+                                "Music product not found"
+                        ));
+
+        return new MusicProductResponse(
+                product.getId(),
+                product.getAlbum().getId(),
+                product.getDiscogsReleaseId(),
+                product.getPackaging()
+        );
+    }
 }
