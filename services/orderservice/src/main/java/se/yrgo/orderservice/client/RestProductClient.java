@@ -18,7 +18,7 @@ public class RestProductClient implements ProductClient {
     @Override
     public ProductInfo getProduct(Long productId) {
         return restClient.get()
-                .uri("/api/products/{id}", productId)
+                .uri("/api/music-products/{id}", productId)
                 .retrieve()
                 .onStatus(HttpStatusCode::isError, (req, res) -> {
                     throw new ProductNotFoundException("Product " + productId + " not found");
