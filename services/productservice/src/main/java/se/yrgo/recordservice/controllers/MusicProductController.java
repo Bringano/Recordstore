@@ -4,21 +4,41 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import se.yrgo.recordservice.dto.product.CreateMusicProductRequest;
 import se.yrgo.recordservice.dto.product.MusicProductResponse;
+import se.yrgo.recordservice.dto.product.MusicStockResponse;
 import se.yrgo.recordservice.service.MusicProductService;
+import se.yrgo.recordservice.service.StockService;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/music-products")
 public class MusicProductController {
 
     private final MusicProductService musicProductService;
+    private final StockService stockService;
 
-    public MusicProductController(MusicProductService musicProductService) {
+    public MusicProductController(MusicProductService musicProductService, StockService stockService) {
         this.musicProductService = musicProductService;
+        this.stockService = stockService;
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public MusicProductResponse createMusicProduct(@RequestBody CreateMusicProductRequest request) {
         return musicProductService.createMusicProduct(request);
+    }
+
+    @GetMapping("/{id}")
+    public MusicProductResponse getMusicProduct(
+            @PathVariable Long id) {
+
+        return musicProductService.getMusicProduct(id);
+    }
+
+    @GetMapping("/{id}/stock")
+    public List<MusicStockResponse> getMusicStock(
+            @PathVariable Long id) {
+
+        return stockService.getMusicStock(id);
     }
 }
