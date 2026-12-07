@@ -4,6 +4,7 @@ import java.util.List;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -25,8 +26,12 @@ public class ReceiptController {
     }
 
     @PostMapping("/{orderNumber}")
-    public ResponseEntity<ReceiptDto> createReceipt(@PathVariable String orderNumber) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(receiptService.createReceipt(orderNumber));
+    public ResponseEntity<ReceiptDto> createReceipt(
+            @PathVariable String orderNumber,
+            @AuthenticationPrincipal Jwt jwt,
+            Authentication auth) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(receiptService.createReceipt(
+                orderNumber, Long.valueOf(jwt.getSubject()), OrderController.isAdmin(auth)));
     }
 
     @GetMapping("/my")
@@ -36,7 +41,11 @@ public class ReceiptController {
     }
 
     @GetMapping("/{orderNumber}")
-    public ResponseEntity<ReceiptDto> getReceipt(@PathVariable String orderNumber) {
-        return ResponseEntity.ok(receiptService.getReceiptByOrderNumber(orderNumber));
+    public ResponseEntity<ReceiptDto> getReceipt(
+            @PathVariable String orderNumber,
+            @AuthenticationPrincipal Jwt jwt,
+            Authentication auth) {
+        return ResponseEntity.ok(receiptService.getReceiptByOrderNumber(
+                orderNumber, Long.valueOf(jwt.getSubject()), OrderController.isAdmin(auth)));
     }
 }
