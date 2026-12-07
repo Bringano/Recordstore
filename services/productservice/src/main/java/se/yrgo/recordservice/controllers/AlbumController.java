@@ -7,7 +7,7 @@ import se.yrgo.recordservice.dto.album.CreateAlbumRequest;
 import se.yrgo.recordservice.service.AlbumService;
 
 @RestController
-@RequestMapping("/albums")
+@RequestMapping("/api/albums")
 public class AlbumController {
 
     private final AlbumService albumService;

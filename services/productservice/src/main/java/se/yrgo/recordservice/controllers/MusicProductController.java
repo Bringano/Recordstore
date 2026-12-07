@@ -11,7 +11,7 @@ import se.yrgo.recordservice.service.StockService;
 import java.util.List;
 
 @RestController
-@RequestMapping("/music-products")
+@RequestMapping("/api/music-products")
 public class MusicProductController {
 
     private final MusicProductService musicProductService;
