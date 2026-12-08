@@ -4,6 +4,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.stereotype.Service;
 import se.yrgo.recordservice.domain.music.RecordLabel;
 import se.yrgo.recordservice.domain.music.albums.Album;
+import se.yrgo.recordservice.domain.music.artists.Artist;
 import se.yrgo.recordservice.domain.music.product.MusicProduct;
 import se.yrgo.recordservice.dto.product.CreateMusicProductRequest;
 import se.yrgo.recordservice.dto.product.MusicProductResponse;
@@ -15,6 +16,7 @@ import se.yrgo.recordservice.repository.MusicProductRepository;
 import se.yrgo.recordservice.repository.RecordLabelRepository;
 
 import java.awt.*;
+import java.util.List;
 
 @Service
 public class MusicProductService {
@@ -95,12 +97,7 @@ public class MusicProductService {
 
         MusicProduct saved = musicProductRepository.save(product);
 
-        return new MusicProductResponse(
-                saved.getId(),
-                saved.getAlbum().getId(),
-                saved.getDiscogsReleaseId(),
-                saved.getPackaging()
-        );
+        return toResponse(saved);
     }
 
     @Transactional(readOnly = true)
@@ -113,9 +110,23 @@ public class MusicProductService {
                                 "Music product not found"
                         ));
 
+        return toResponse(product);
+
+    }
+
+    private MusicProductResponse toResponse(MusicProduct product) {
+
+        List<String> artistNames = product.getAlbum()
+                .getArtists()
+                .stream()
+                .map(Artist::getName)
+                .toList();
+
         return new MusicProductResponse(
                 product.getId(),
                 product.getAlbum().getId(),
+                product.getAlbum().getName(),
+                artistNames,
                 product.getDiscogsReleaseId(),
                 product.getPackaging()
         );
