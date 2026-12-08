@@ -35,8 +35,8 @@ public class SecurityConfiguration {
             HttpSecurity http) throws Exception {
 
         return http
-                .cors(Customizer.withDefaults())
                 .csrf(AbstractHttpConfigurer::disable)
+                .cors(cors -> cors.configurationSource(corsConfigurationSource()))
 
                 .sessionManagement(session -> session
                         .sessionCreationPolicy(
