@@ -38,24 +38,24 @@ public class SecurityConfiguration {
 
                 .authorizeHttpRequests(request -> request
 
-                        // Alla inloggade får läsa produkter
+                        // Alla får läsa
                         .requestMatchers(
                                 HttpMethod.GET,
                                 "/api/music-products/**"
-                        ).authenticated()
+                        ).hasAnyRole()
 
                         // Inloggade får skapa reservationer
                         .requestMatchers(
                                 HttpMethod.POST,
                                 "/api/reservations"
-                        ).authenticated()
+                        ).hasRole("ORDER_SERVICE")
 
                         // Kräver särskild behörighet för att
                         // slutföra eller avbryta reservationer
                         .requestMatchers(
                                 "/api/reservations/*/complete",
                                 "/api/reservations/*/cancel"
-                        ).hasRole("ADMIN")
+                        ).hasRole("ORDER_SERVICE")
 
                         // Övriga anrop endast för ADMIN
                         .anyRequest().hasRole("ADMIN")
