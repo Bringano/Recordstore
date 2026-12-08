@@ -42,7 +42,7 @@ public class SecurityConfiguration {
                         .requestMatchers(
                                 HttpMethod.GET,
                                 "/api/music-products/**"
-                        ).hasAnyRole()
+                        ).permitAll()
 
                         // Inloggade får skapa reservationer
                         .requestMatchers(
