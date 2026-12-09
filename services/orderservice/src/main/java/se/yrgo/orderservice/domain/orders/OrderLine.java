@@ -22,6 +22,9 @@ public class OrderLine {
     private Long stockItemId;
 
     @Column(nullable = false, updatable = false)
+    private Long reservationId;
+
+    @Column(nullable = false, updatable = false)
     private String productName;
 
     @Column(nullable = false, updatable = false)
@@ -36,6 +39,7 @@ public class OrderLine {
     public OrderLine(
             Long productId,
             Long stockItemId,
+            Long reservationId,
             String productName,
             int quantity,
             BigDecimal price) {
@@ -47,6 +51,7 @@ public class OrderLine {
         }
         this.productId = Objects.requireNonNull(productId);
         this.stockItemId = Objects.requireNonNull(stockItemId);
+        this.reservationId = Objects.requireNonNull(reservationId);
         this.productName = Objects.requireNonNull(productName);
         this.quantity = quantity;
         this.price = price;
@@ -62,6 +67,10 @@ public class OrderLine {
 
     public Long getStockItemId() {
         return stockItemId;
+    }
+
+    public Long getReservationId() {
+        return reservationId;
     }
 
     public String getProductName() {

@@ -6,4 +6,10 @@ public interface ProductClient {
     ProductInfo getProduct(Long productId);
 
     List<StockInfo> getStock(Long productId);
+
+    Long reserve(Long stockItemId, int quantity);
+
+    void completeReservation(Long reservationId);
+
+    void cancelReservation(Long reservationId);
 }

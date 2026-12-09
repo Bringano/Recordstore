@@ -1,5 +1,6 @@
 package se.yrgo.orderservice.services.orders;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
@@ -11,6 +12,7 @@ import se.yrgo.orderservice.client.StockInfo;
 import se.yrgo.orderservice.client.exceptions.ProductNotFoundException;
 import se.yrgo.orderservice.domain.orders.Order;
 import se.yrgo.orderservice.domain.orders.OrderLine;
+import se.yrgo.orderservice.domain.orders.OrderStatus;
 import se.yrgo.orderservice.domain.orders.dto.OrderDto;
 import se.yrgo.orderservice.mapping.OrderMapper;
 import se.yrgo.orderservice.repository.OrderRepository;
@@ -36,23 +38,30 @@ public class OrderService {
     @Transactional
     public OrderDto createOrder(CreateOrderDto dto) {
         Order order = new Order(dto.userId());
-        for (CreateOrderLineDto line : dto.lines()) {
-            ProductInfo product = productClient.getProduct(line.productId());
-            StockInfo stock = findStock(line.productId(), line.stockItemId());
+        List<Long> reserved = new ArrayList<>();
+        try {
+            for (CreateOrderLineDto line : dto.lines()) {
+                ProductInfo product = productClient.getProduct(line.productId());
+                StockInfo stock = findStock(line.productId(), line.stockItemId());
 
-            if (stock.availableQuantity() < line.quantity()) {
-                throw new IllegalStateException("Not enough in stock for item " + line.stockItemId()
-                        + " (available: " + stock.availableQuantity() + ")");
+                // Kontroll + låsning sker i productservice i ett steg
+                Long reservationId = productClient.reserve(stock.stockItemId(), line.quantity());
+                reserved.add(reservationId);
+
+                order.addLine(new OrderLine(
+                        product.id(),
+                        stock.stockItemId(),
+                        reservationId,
+                        product.displayName(),
+                        line.quantity(),
+                        stock.price()));
             }
-
-            order.addLine(new OrderLine(
-                    product.id(),
-                    stock.stockItemId(),
-                    product.displayName(),
-                    line.quantity(),
-                    stock.price()));
+            return mapper.toDto(orderRepository.save(order));
+        } catch (RuntimeException e) {
+            // Om rad 2 misslyckas ska rad 1:s reservation släppas igen
+            reserved.forEach(this::cancelQuietly);
+            throw e;
         }
-        return mapper.toDto(orderRepository.save(order));
     }
 
     @Transactional
@@ -66,14 +75,27 @@ public class OrderService {
     public OrderDto confirm(String orderNumber, Long userId, boolean admin) {
         Order order = findOwnedOrder(orderNumber, userId, admin);
         order.confirm();
+        order.getLines().forEach(l -> productClient.completeReservation(l.getReservationId()));
         return mapper.toDto(orderRepository.save(order));
     }
 
     @Transactional
     public OrderDto cancel(String orderNumber, Long userId, boolean admin) {
         Order order = findOwnedOrder(orderNumber, userId, admin);
+        boolean wasReserved = order.getStatus() == OrderStatus.CREATED;
         order.cancel();
+        if (wasReserved) {
+            order.getLines().forEach(l -> productClient.cancelReservation(l.getReservationId()));
+        }
         return mapper.toDto(orderRepository.save(order));
+    }
+
+    private void cancelQuietly(Long reservationId) {
+        try {
+            productClient.cancelReservation(reservationId);
+        } catch (RuntimeException ignored) {
+            // Reservationen går ut av sig själv efter 15 min
+        }
     }
 
     @Transactional(readOnly = true)
