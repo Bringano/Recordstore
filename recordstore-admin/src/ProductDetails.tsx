@@ -1,0 +1,45 @@
+import { Disc3, ExternalLink } from 'lucide-react'
+import type { Product, Stock } from './api'
+
+export function ProductDetails({ product, created }: { product: Product; created: boolean }) {
+  return (
+    <article className="product-card">
+      <div className="product-art" aria-hidden="true"><Disc3 size={62} strokeWidth={1} /></div>
+      <div className="product-details">
+        <p className="eyebrow">{created ? 'Registrerad utgåva' : 'Produktinformation'}</p>
+        <h3>{product.albumTitle}</h3>
+        <p>{product.artists.join(', ') || 'Artistuppgift saknas'}</p>
+        <dl>
+          <div><dt>Produkt-ID</dt><dd>{product.id}</dd></div>
+          <div><dt>Discogs Release ID</dt><dd><a href={'https://www.discogs.com/release/' + product.discogsReleaseId} target="_blank" rel="noreferrer">{product.discogsReleaseId} <ExternalLink size={13} /></a></dd></div>
+          <div><dt>Förpackning</dt><dd>{product.packaging?.toLowerCase().replaceAll('_', ' ') ?? 'Ej angiven'}</dd></div>
+        </dl>
+      </div>
+    </article>
+  )
+}
+
+const formatPrice = new Intl.NumberFormat('sv-SE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+
+export function StockTable({ rows }: { rows: Stock[] }) {
+  const available = rows.reduce((total, row) => total + row.availableQuantity, 0)
+  return (
+    <section className="stock-result" aria-labelledby="stock-heading">
+      <div className="stock-heading"><h3 id="stock-heading">Lagersaldo</h3><span>{available} tillgängliga</span></div>
+      {rows.length === 0 ? <p className="muted">Produkten har inga lagerposter.</p> :
+        <div className="table-scroll" tabIndex={0} role="region" aria-label="Lagerposter">
+          <table>
+            <thead><tr><th>Lagerpost</th><th>Media</th><th>Omslag</th><th>Pris</th><th>Antal</th><th>Reserverade</th><th>Tillgängliga</th></tr></thead>
+            <tbody>{rows.map((row) => (
+              <tr key={row.stockItemId}>
+                <th scope="row">#{row.stockItemId}</th>
+                <td>{row.mediaCondition ?? '—'}</td><td>{row.sleeveCondition ?? '—'}</td>
+                <td>{formatPrice.format(row.price)}</td><td>{row.quantity}</td>
+                <td>{row.reservedQuantity}</td><td>{row.availableQuantity}</td>
+              </tr>
+            ))}</tbody>
+          </table>
+        </div>}
+    </section>
+  )
+}
