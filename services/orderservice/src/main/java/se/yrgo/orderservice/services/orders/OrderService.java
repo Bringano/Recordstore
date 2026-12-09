@@ -7,6 +7,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import se.yrgo.orderservice.client.ProductClient;
 import se.yrgo.orderservice.client.ProductInfo;
+import se.yrgo.orderservice.client.StockInfo;
+import se.yrgo.orderservice.client.exceptions.ProductNotFoundException;
 import se.yrgo.orderservice.domain.orders.Order;
 import se.yrgo.orderservice.domain.orders.OrderLine;
 import se.yrgo.orderservice.domain.orders.dto.OrderDto;
@@ -35,8 +37,20 @@ public class OrderService {
     public OrderDto createOrder(CreateOrderDto dto) {
         Order order = new Order(dto.userId());
         for (CreateOrderLineDto line : dto.lines()) {
-            ProductInfo p = productClient.getProduct(line.productId());
-            order.addLine(new OrderLine(p.productId(), p.productName(), line.quantity(), p.price()));
+            ProductInfo product = productClient.getProduct(line.productId());
+            StockInfo stock = findStock(line.productId(), line.stockItemId());
+
+            if (stock.availableQuantity() < line.quantity()) {
+                throw new IllegalStateException("Not enough in stock for item " + line.stockItemId()
+                        + " (available: " + stock.availableQuantity() + ")");
+            }
+
+            order.addLine(new OrderLine(
+                    product.id(),
+                    stock.stockItemId(),
+                    product.displayName(),
+                    line.quantity(),
+                    stock.price()));
         }
         return mapper.toDto(orderRepository.save(order));
     }
@@ -79,6 +93,14 @@ public class OrderService {
         return orderRepository.findByUserId(userId).stream()
                 .map(mapper::toDto)
                 .toList();
+    }
+
+    private StockInfo findStock(Long productId, Long stockItemId) {
+        return productClient.getStock(productId).stream()
+                .filter(s -> s.stockItemId().equals(stockItemId))
+                .findFirst()
+                .orElseThrow(() -> new ProductNotFoundException(
+                        "Stock item " + stockItemId + " not found for product " + productId));
     }
 
     private Order findOrder(String orderNumber) {
