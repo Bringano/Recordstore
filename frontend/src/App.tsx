@@ -4,6 +4,7 @@ import HomePage from "@/pages/HomePage"
 import LoginPage from "@/pages/LoginPage"
 import ProfilePage from "@/pages/ProfilePage"
 import ProtectedRoute from "@/components/ProtectedRoute"
+import CartPage from "@/pages/CartPage"
 
 function App() {
   return (
@@ -21,6 +22,7 @@ function App() {
               </ProtectedRoute>
             }
           />
+          <Route path="/cart" element={<CartPage />} />
         </Routes>
       </main>
     </>

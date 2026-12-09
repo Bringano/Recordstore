@@ -66,9 +66,9 @@ export type MusicStockResponse = {
 }
 
 export type CreateMusicProductRequest = {
-  discogsReleasId: number
+  discogsReleaseId: number
   albumId: number
-  packagin: Packaging
+  packaging: Packaging
   packagingProperty: PackagingProperty
   pressing: string
 }
