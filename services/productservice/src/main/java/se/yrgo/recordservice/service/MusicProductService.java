@@ -15,7 +15,6 @@ import se.yrgo.recordservice.repository.AlbumRepository;
 import se.yrgo.recordservice.repository.MusicProductRepository;
 import se.yrgo.recordservice.repository.RecordLabelRepository;
 
-import java.awt.*;
 import java.util.List;
 
 @Service
@@ -44,13 +43,13 @@ public class MusicProductService {
     @Transactional
     public MusicProductResponse createMusicProduct(CreateMusicProductRequest request) {
 
-        if (musicProductRepository.existsByDiscogsReleaseId(request.discogsReleasId())) {
+        if (musicProductRepository.existsByDiscogsReleaseId(request.discogsReleaseId())) {
             throw new IllegalArgumentException(
                     "This release already exists"
             );
         }
 
-        DiscogsReleaseDto releaseDto = discogsClient.getRelease(request.discogsReleasId());
+        DiscogsReleaseDto releaseDto = discogsClient.getRelease(request.discogsReleaseId());
 
         Album album;
 
@@ -72,7 +71,7 @@ public class MusicProductService {
         product.setArticleNumber("MUS-" + releaseDto.id());
         product.setAlbum(album);
         product.setDiscogsReleaseId(releaseDto.id());
-        product.setPackaging(request.packagin());
+        product.setPackaging(request.packaging());
         product.setPackagingProperty(request.packagingProperty());
         product.setPressing(request.pressing());
 
