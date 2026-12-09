@@ -9,6 +9,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
 import se.yrgo.orderservice.client.exceptions.ProductNotFoundException;
+import se.yrgo.orderservice.client.exceptions.ProductServiceException;
 
 @Component
 public class RestProductClient implements ProductClient {
@@ -23,9 +24,8 @@ public class RestProductClient implements ProductClient {
         return restClient.get()
                 .uri("/api/music-products/{id}", productId)
                 .retrieve()
-                .onStatus(HttpStatusCode::isError, (req, res) -> {
-                    throw new ProductNotFoundException("Product " + productId + " not found");
-                })
+                .onStatus(HttpStatusCode::isError,
+                        (req, res) -> handleProductError(productId, res.getStatusCode()))
                 .body(ProductInfo.class);
     }
 
@@ -34,16 +34,15 @@ public class RestProductClient implements ProductClient {
         return restClient.get()
                 .uri("/api/music-products/{id}/stock", productId)
                 .retrieve()
-                .onStatus(HttpStatusCode::isError, (req, res) -> {
-                    throw new ProductNotFoundException("Product " + productId + " not found");
-                })
+                .onStatus(HttpStatusCode::isError,
+                        (req, res) -> handleProductError(productId, res.getStatusCode()))
                 .body(new ParameterizedTypeReference<List<StockInfo>>() {
                 });
     }
 
     @Override
-    public Long reserve(Long stockItemId, int quantity) {
-        ReservationInfo res = restClient.post()
+    public ReservationInfo reserve(Long stockItemId, int quantity) {
+        return restClient.post()
                 .uri("/api/reservations")
                 .body(Map.of("stockItemId", stockItemId, "quantity", quantity))
                 .retrieve()
@@ -52,7 +51,6 @@ public class RestProductClient implements ProductClient {
                             + " (status " + resp.getStatusCode().value() + ")");
                 })
                 .body(ReservationInfo.class);
-        return res.reservationId();
     }
 
     @Override
@@ -74,5 +72,13 @@ public class RestProductClient implements ProductClient {
                             + " (status " + resp.getStatusCode().value() + ")");
                 })
                 .toBodilessEntity();
+    }
+
+    private void handleProductError(Long productId, HttpStatusCode status) {
+        if (status.value() == 404) {
+            throw new ProductNotFoundException("Product " + productId + " not found");
+        }
+        throw new ProductServiceException("Productservice answered " + status.value()
+                + " for product " + productId);
     }
 }

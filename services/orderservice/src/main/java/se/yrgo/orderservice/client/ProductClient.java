@@ -7,7 +7,7 @@ public interface ProductClient {
 
     List<StockInfo> getStock(Long productId);
 
-    Long reserve(Long stockItemId, int quantity);
+    ReservationInfo reserve(Long stockItemId, int quantity);
 
     void completeReservation(Long reservationId);
 
