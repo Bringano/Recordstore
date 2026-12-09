@@ -19,6 +19,9 @@ public class OrderLine {
     private Long productId;
 
     @Column(nullable = false, updatable = false)
+    private Long stockItemId;
+
+    @Column(nullable = false, updatable = false)
     private String productName;
 
     @Column(nullable = false, updatable = false)
@@ -32,6 +35,7 @@ public class OrderLine {
 
     public OrderLine(
             Long productId,
+            Long stockItemId,
             String productName,
             int quantity,
             BigDecimal price) {
@@ -42,6 +46,7 @@ public class OrderLine {
             throw new IllegalArgumentException("price must be >= 0");
         }
         this.productId = Objects.requireNonNull(productId);
+        this.stockItemId = Objects.requireNonNull(stockItemId);
         this.productName = Objects.requireNonNull(productName);
         this.quantity = quantity;
         this.price = price;
@@ -53,6 +58,10 @@ public class OrderLine {
 
     public Long getProductId() {
         return productId;
+    }
+
+    public Long getStockItemId() {
+        return stockItemId;
     }
 
     public String getProductName() {
