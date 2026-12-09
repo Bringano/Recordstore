@@ -9,7 +9,13 @@ import org.springframework.web.client.RestClient;
 @EnableConfigurationProperties(ProductServiceProperties.class)
 public class RestClientConfig {
     @Bean
-    RestClient productRestClient(ProductServiceProperties properties) {
-        return RestClient.builder().baseUrl(properties.getBaseUrl()).build();
+    RestClient productRestClient(ProductServiceProperties properties, ServiceTokenProvider tokenProvider) {
+        return RestClient.builder()
+                .baseUrl(properties.getBaseUrl())
+                .requestInterceptor((request, body, execution) -> {
+                    request.getHeaders().setBearerAuth(tokenProvider.getToken());
+                    return execution.execute(request, body);
+                })
+                .build();
     }
 }

@@ -1,6 +1,7 @@
 package se.yrgo.orderservice.domain.orders;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.Objects;
 
 import jakarta.persistence.Column;
@@ -19,6 +20,15 @@ public class OrderLine {
     private Long productId;
 
     @Column(nullable = false, updatable = false)
+    private Long stockItemId;
+
+    @Column(nullable = false, updatable = false)
+    private Long reservationId;
+
+    @Column(nullable = false, updatable = false)
+    private LocalDateTime reservationExpiresAt;
+
+    @Column(nullable = false, updatable = false)
     private String productName;
 
     @Column(nullable = false, updatable = false)
@@ -32,6 +42,9 @@ public class OrderLine {
 
     public OrderLine(
             Long productId,
+            Long stockItemId,
+            Long reservationId,
+            LocalDateTime reservationExpiresAt,
             String productName,
             int quantity,
             BigDecimal price) {
@@ -42,6 +55,9 @@ public class OrderLine {
             throw new IllegalArgumentException("price must be >= 0");
         }
         this.productId = Objects.requireNonNull(productId);
+        this.stockItemId = Objects.requireNonNull(stockItemId);
+        this.reservationId = Objects.requireNonNull(reservationId);
+        this.reservationExpiresAt = Objects.requireNonNull(reservationExpiresAt);
         this.productName = Objects.requireNonNull(productName);
         this.quantity = quantity;
         this.price = price;
@@ -53,6 +69,18 @@ public class OrderLine {
 
     public Long getProductId() {
         return productId;
+    }
+
+    public Long getStockItemId() {
+        return stockItemId;
+    }
+
+    public Long getReservationId() {
+        return reservationId;
+    }
+
+    public LocalDateTime getReservationExpiresAt() {
+        return reservationExpiresAt;
     }
 
     public String getProductName() {
