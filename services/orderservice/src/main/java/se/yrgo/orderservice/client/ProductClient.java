@@ -1,5 +1,9 @@
 package se.yrgo.orderservice.client;
 
+import java.util.List;
+
 public interface ProductClient {
     ProductInfo getProduct(Long productId);
+
+    List<StockInfo> getStock(Long productId);
 }

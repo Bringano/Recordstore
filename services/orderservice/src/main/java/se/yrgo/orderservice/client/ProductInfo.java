@@ -1,9 +1,13 @@
 package se.yrgo.orderservice.client;
 
-import java.math.BigDecimal;
+import java.util.List;
 
 public record ProductInfo(
-        Long productId,
-        String productName,
-        BigDecimal price) {
+                Long id,
+                String albumTitle,
+                List<String> artists) {
+
+        public String displayName() {
+                return String.join(", ", artists) + " - " + albumTitle;
+        }
 }
