@@ -12,7 +12,6 @@ import se.yrgo.orderservice.client.StockInfo;
 import se.yrgo.orderservice.client.exceptions.ProductNotFoundException;
 import se.yrgo.orderservice.domain.orders.Order;
 import se.yrgo.orderservice.domain.orders.OrderLine;
-import se.yrgo.orderservice.domain.orders.OrderStatus;
 import se.yrgo.orderservice.domain.orders.dto.OrderDto;
 import se.yrgo.orderservice.mapping.OrderMapper;
 import se.yrgo.orderservice.repository.OrderRepository;
@@ -65,13 +64,6 @@ public class OrderService {
     }
 
     @Transactional
-    public OrderDto addLine(String orderNumber, OrderLine line) {
-        Order order = findOrder(orderNumber);
-        order.addLine(line);
-        return mapper.toDto(orderRepository.save(order));
-    }
-
-    @Transactional
     public OrderDto confirm(String orderNumber, Long userId, boolean admin) {
         Order order = findOwnedOrder(orderNumber, userId, admin);
         order.confirm();
@@ -82,11 +74,8 @@ public class OrderService {
     @Transactional
     public OrderDto cancel(String orderNumber, Long userId, boolean admin) {
         Order order = findOwnedOrder(orderNumber, userId, admin);
-        boolean wasReserved = order.getStatus() == OrderStatus.CREATED;
         order.cancel();
-        if (wasReserved) {
-            order.getLines().forEach(l -> productClient.cancelReservation(l.getReservationId()));
-        }
+        order.getLines().forEach(l -> cancelQuietly(l.getReservationId()));
         return mapper.toDto(orderRepository.save(order));
     }
 
