@@ -8,6 +8,9 @@ public record ProductInfo(
                 List<String> artists) {
 
         public String displayName() {
+                if (artists == null || artists.isEmpty()) {
+                        return albumTitle;
+                }
                 return String.join(", ", artists) + " - " + albumTitle;
         }
 }
