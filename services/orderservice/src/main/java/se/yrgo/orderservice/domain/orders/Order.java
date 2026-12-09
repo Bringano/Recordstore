@@ -84,7 +84,6 @@ public class Order {
         status = OrderStatus.CANCELLED;
     }
 
-    @SuppressWarnings("null")
     public BigDecimal getTotal() {
         return lines.stream()
                 .map(l -> l.getPrice().multiply(BigDecimal.valueOf(l.getQuantity())))
