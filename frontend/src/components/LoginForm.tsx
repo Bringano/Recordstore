@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react"
-import { useNavigate } from "react-router"
+import { useNavigate, useLocation } from "react-router"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -9,6 +9,8 @@ import { useAuth } from "@/context/authContext"
 function LoginForm() {
   const { login } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
+const from = (location.state as { from?: string } | null)?.from ?? "/"
 
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
@@ -22,7 +24,7 @@ function LoginForm() {
 
     try {
       await login(email, password)
-      navigate("/")
+      navigate(from, { replace: true })
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
         setError("Fel e-post eller lösenord")
