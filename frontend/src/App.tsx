@@ -5,6 +5,7 @@ import LoginPage from "@/pages/LoginPage"
 import ProfilePage from "@/pages/ProfilePage"
 import ProtectedRoute from "@/components/ProtectedRoute"
 import CartPage from "@/pages/CartPage"
+import CheckoutPage from "@/pages/CheckoutPage"
 
 function App() {
   return (
@@ -23,6 +24,14 @@ function App() {
             }
           />
           <Route path="/cart" element={<CartPage />} />
+          <Route
+            path="/checkout"
+            element={
+              <ProtectedRoute>
+                <CheckoutPage />
+              </ProtectedRoute>
+            }
+          />
         </Routes>
       </main>
     </>
