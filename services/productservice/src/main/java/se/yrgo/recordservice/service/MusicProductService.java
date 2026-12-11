@@ -4,13 +4,19 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.stereotype.Service;
 import se.yrgo.recordservice.domain.music.RecordLabel;
 import se.yrgo.recordservice.domain.music.albums.Album;
+import se.yrgo.recordservice.domain.music.albums.Department;
+import se.yrgo.recordservice.domain.music.albums.Genre;
 import se.yrgo.recordservice.domain.music.artists.Artist;
 import se.yrgo.recordservice.domain.music.product.MusicProduct;
+import se.yrgo.recordservice.domain.music.product.Track;
 import se.yrgo.recordservice.dto.product.CreateMusicProductRequest;
 import se.yrgo.recordservice.dto.product.MusicProductResponse;
+import se.yrgo.recordservice.dto.product.TrackResponse;
 import se.yrgo.recordservice.integration.discogs.DiscogsClient;
+import se.yrgo.recordservice.integration.discogs.dto.DiscogsImageDto;
 import se.yrgo.recordservice.integration.discogs.dto.DiscogsRecordLabelDto;
 import se.yrgo.recordservice.integration.discogs.dto.DiscogsReleaseDto;
+import se.yrgo.recordservice.integration.discogs.dto.DiscogsTrackDto;
 import se.yrgo.recordservice.repository.AlbumRepository;
 import se.yrgo.recordservice.repository.MusicProductRepository;
 import se.yrgo.recordservice.repository.RecordLabelRepository;
@@ -63,9 +69,6 @@ public class MusicProductService {
                             ));
         }
 
-
-        // f.f. pictures, genre osv
-
         MusicProduct product = new MusicProduct();
 
         product.setArticleNumber("MUS-" + releaseDto.id());
@@ -75,6 +78,33 @@ public class MusicProductService {
         product.setPackagingProperty(request.packagingProperty());
         product.setPressing(request.pressing());
 
+        String coverImageUrl = null;
+
+        if (releaseDto.images() != null) {
+            coverImageUrl = releaseDto.images().stream()
+                    .filter(image -> "primary".equals(image.type()))
+                    .map(DiscogsImageDto::url)
+                    .findFirst()
+                    .orElse(null);
+        }
+
+        if (releaseDto.tracklist() != null) {
+            for (DiscogsTrackDto trackDto : releaseDto.tracklist()) {
+
+                Track track = new Track(
+                        trackDto.position(),
+                        trackDto.title(),
+                        trackDto.duration(),
+                        trackDto.type()
+                );
+
+                product.getTracklist().add(track);
+            }
+        }
+
+        product.setCoverImageUrl(coverImageUrl);
+
+        product.setReleaseYear(releaseDto.year());
 
         if (releaseDto.recordLabels() != null) {
 
@@ -113,21 +143,81 @@ public class MusicProductService {
 
     }
 
+    @Transactional(readOnly = true)
+    public List<MusicProductResponse> getAllMusicProducts() {
+
+        return musicProductRepository.findAll()
+                .stream()
+                .map(this::toResponse)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<MusicProductResponse> getMusicProductsByDepartment(
+            Department department) {
+
+        return musicProductRepository.findByDepartment(department)
+                .stream()
+                .map(this::toResponse)
+                .toList();
+    }
+
+    // HELPER METHODS
+
     private MusicProductResponse toResponse(MusicProduct product) {
 
-        List<String> artistNames = product.getAlbum()
-                .getArtists()
+        Album album = product.getAlbum();
+
+        List<String> artists = album.getArtists()
                 .stream()
                 .map(Artist::getName)
                 .toList();
 
+        List<Department> departments = album.getDepartments()
+                .stream()
+                .toList();
+
+        List<String> genres = album.getGenres()
+                .stream()
+                .map(Genre::getName)
+                .toList();
+
+        List<String> recordLabels = product.getRecordLabels()
+                .stream()
+                .map(RecordLabel::getName)
+                .toList();
+
+        List<TrackResponse> tracklist = product.getTracklist()
+                .stream()
+                .map(track -> new TrackResponse(
+                        track.getPosition(),
+                        track.getTitle(),
+                        track.getDuration(),
+                        track.getType()
+                ))
+                .toList();
+
         return new MusicProductResponse(
                 product.getId(),
-                product.getAlbum().getId(),
-                product.getAlbum().getName(),
-                artistNames,
+                product.getArticleNumber(),
+
+                album.getId(),
+                album.getName(),
+                album.getDiscogsMasterId(),
+                album.getInfo(),
+                artists,
+                departments,
+                genres,
+
                 product.getDiscogsReleaseId(),
-                product.getPackaging()
+                product.getReleaseYear(),
+                product.getPackaging(),
+                product.getPackagingProperty(),
+                product.getPressing(),
+                product.getCoverImageUrl(),
+                recordLabels,
+
+                tracklist
         );
     }
 }

@@ -1,7 +1,7 @@
 package se.yrgo.recordservice.domain.reservation;
 
 import jakarta.persistence.*;
-import se.yrgo.recordservice.domain.StockItem;
+import se.yrgo.recordservice.domain.stockitem.StockItem;
 
 import java.time.LocalDateTime;
 

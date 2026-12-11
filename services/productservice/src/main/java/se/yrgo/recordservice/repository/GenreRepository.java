@@ -6,6 +6,5 @@ import se.yrgo.recordservice.domain.music.albums.Genre;
 import java.util.Optional;
 
 public interface GenreRepository extends JpaRepository<Genre, Long> {
-
-    Optional<Genre> findByDiscogsId(Long discogsId);
+    Optional<Genre> findByName(String name);
 }

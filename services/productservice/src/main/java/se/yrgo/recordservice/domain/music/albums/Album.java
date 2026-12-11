@@ -14,12 +14,17 @@ public class Album {
     private String name;
     @ManyToMany
     private Set<Artist> artists = new HashSet<>();
-    private Date yearRecorded;
+    private Integer yearRecorded;
     @OneToMany(mappedBy = "album")
     private Set<MusicProduct> musicProducts = new HashSet<>();
 
     @ManyToMany
     private Set<Genre> genres = new HashSet<>();
+
+    @ElementCollection
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private Set<Department> departments;
 
     @Column(unique = true)
     private Long discogsMasterId;
@@ -48,11 +53,11 @@ public class Album {
         this.artists = artists;
     }
 
-    public Date getYearRecorded() {
+    public Integer getYearRecorded() {
         return yearRecorded;
     }
 
-    public void setYearRecorded(Date yearRecorded) {
+    public void setYearRecorded(Integer yearRecorded) {
         this.yearRecorded = yearRecorded;
     }
 
@@ -78,6 +83,14 @@ public class Album {
 
     public void setInfo(String info) {
         this.info = info;
+    }
+
+    public Set<Department> getDepartments() {
+        return departments;
+    }
+
+    public void setDepartments(Set<Department> departments) {
+        this.departments = departments;
     }
 
     public Long getDiscogsMasterId() {

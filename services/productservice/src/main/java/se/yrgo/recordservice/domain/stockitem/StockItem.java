@@ -1,4 +1,4 @@
-package se.yrgo.recordservice.domain;
+package se.yrgo.recordservice.domain.stockitem;
 
 import jakarta.persistence.*;
 
@@ -16,6 +16,10 @@ public abstract class StockItem {
     private BigDecimal salesPrice;
     private int quantity;
     private int reservedQuantity;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private ItemType itemType;
 
     @Version
     private Long version;
@@ -57,6 +61,14 @@ public abstract class StockItem {
 
     public void setReservedQuantity(int reservedQuantity) {
         this.reservedQuantity = reservedQuantity;
+    }
+
+    public ItemType getItemType() {
+        return itemType;
+    }
+
+    public void setItemType(ItemType itemType) {
+        this.itemType = itemType;
     }
 
     public Long getVersion() {
