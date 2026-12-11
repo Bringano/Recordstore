@@ -6,9 +6,7 @@ import se.yrgo.recordservice.domain.music.RecordLabel;
 import se.yrgo.recordservice.domain.Product;
 import se.yrgo.recordservice.domain.music.stockitem.MusicProductStockItem;
 
-import java.util.Date;
-import java.util.HashSet;
-import java.util.Set;
+import java.util.*;
 
 @Entity
 public class MusicProduct extends Product {
@@ -22,7 +20,9 @@ public class MusicProduct extends Product {
 
     @Enumerated(EnumType.STRING)
     private PackagingProperty packagingProperty;
-    private Date releaseDate;
+
+    @Column(name = "release_year")
+    private Integer releaseYear;
     private String pressing;
 
     @Column(unique = true)
@@ -33,6 +33,16 @@ public class MusicProduct extends Product {
 
     @OneToMany(mappedBy = "musicProduct")
     private Set<MusicProductStockItem> stockItems = new HashSet<>();
+
+    private String coverImageUrl;
+
+    @ElementCollection
+    @CollectionTable(
+            name = "music_product_tracks",
+            joinColumns = @JoinColumn(name = "music_product_id")
+    )
+    @OrderColumn(name = "track_order")
+    private List<Track> tracklist = new ArrayList<>();
 
     public MusicProduct() {
     }
@@ -61,12 +71,12 @@ public class MusicProduct extends Product {
         this.packagingProperty = packagingProperty;
     }
 
-    public Date getReleaseDate() {
-        return releaseDate;
+    public Integer getReleaseYear() {
+        return releaseYear;
     }
 
-    public void setReleaseDate(Date releaseDate) {
-        this.releaseDate = releaseDate;
+    public void setReleaseYear(Integer releaseYear) {
+        this.releaseYear = releaseYear;
     }
 
     public String getPressing() {
@@ -99,5 +109,21 @@ public class MusicProduct extends Product {
 
     public void setStockItems(Set<MusicProductStockItem> stockItems) {
         this.stockItems = stockItems;
+    }
+
+    public String getCoverImageUrl() {
+        return coverImageUrl;
+    }
+
+    public void setCoverImageUrl(String coverImageUrl) {
+        this.coverImageUrl = coverImageUrl;
+    }
+
+    public List<Track> getTracklist() {
+        return tracklist;
+    }
+
+    public void setTracklist(List<Track> tracklist) {
+        this.tracklist = tracklist;
     }
 }
