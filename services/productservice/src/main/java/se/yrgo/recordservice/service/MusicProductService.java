@@ -22,6 +22,7 @@ import se.yrgo.recordservice.repository.MusicProductRepository;
 import se.yrgo.recordservice.repository.RecordLabelRepository;
 
 import java.util.List;
+import java.util.Objects;
 
 @Service
 public class MusicProductService {
@@ -49,11 +50,16 @@ public class MusicProductService {
     @Transactional
     public MusicProductResponse createMusicProduct(CreateMusicProductRequest request) {
 
+
+
         if (musicProductRepository.existsByDiscogsReleaseId(request.discogsReleaseId())) {
             throw new IllegalArgumentException(
                     "This release already exists"
             );
         }
+
+        System.out.println("Discogs ID: " + request.discogsReleaseId());
+        System.out.println("Album ID: " + request.albumId());
 
         DiscogsReleaseDto releaseDto = discogsClient.getRelease(request.discogsReleaseId());
 
@@ -84,6 +90,7 @@ public class MusicProductService {
             coverImageUrl = releaseDto.images().stream()
                     .filter(image -> "primary".equals(image.type()))
                     .map(DiscogsImageDto::url)
+                    .filter(Objects::nonNull)
                     .findFirst()
                     .orElse(null);
         }
@@ -125,6 +132,8 @@ public class MusicProductService {
         }
 
         MusicProduct saved = musicProductRepository.save(product);
+
+
 
         return toResponse(saved);
     }
