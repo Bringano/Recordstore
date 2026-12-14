@@ -33,15 +33,17 @@ public class StockService {
     private final MusicProductRepository musicProductRepository;
     private final StockItemRepository stockItemRepository;
     private final ReservationRepository reservationRepository;
+    private final CampaignPricingService campaignPricingService;
 
     public StockService(
             MusicProductStockRepository musicProductStockRepository,
-            MusicProductRepository musicProductRepository, StockItemRepository stockItemRepository, ReservationRepository reservationRepository) {
+            MusicProductRepository musicProductRepository, StockItemRepository stockItemRepository, ReservationRepository reservationRepository, CampaignPricingService campaignPricingService) {
 
         this.musicProductStockRepository = musicProductStockRepository;
         this.musicProductRepository = musicProductRepository;
         this.stockItemRepository = stockItemRepository;
         this.reservationRepository = reservationRepository;
+        this.campaignPricingService = campaignPricingService;
     }
 
     @Transactional
@@ -309,15 +311,23 @@ public class StockService {
 
     // HELPER METHODS
 
+
     private MusicStockResponse toResponse(MusicProductStockItem stockItem) {
+
+        CampaignPricingService.PriceResult priceResult =
+                campaignPricingService.calculatePrice(stockItem);
+
         return new MusicStockResponse(
                 stockItem.getId(),
                 stockItem.getMediaCondition(),
                 stockItem.getSleeveCondition(),
-                stockItem.getPrice(),
+                priceResult.price(),
+                priceResult.effectivePrice(),
+                priceResult.campaignId(),
                 stockItem.getQuantity(),
                 stockItem.getReservedQuantity(),
                 stockItem.getAvailableQuantity()
         );
     }
+
 }
