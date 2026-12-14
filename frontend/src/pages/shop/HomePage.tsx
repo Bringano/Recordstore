@@ -1,3 +1,10 @@
+import Container from "@/components/Container"
+
 export default function HomePage() {
-  return <h1 className="font-display text-outline text-7xl font-extrabold uppercase">Skivhugget</h1>
+
+  return (
+    <Container>
+      <h1 className="font-display text-outline text-7xl font-extrabold uppercase">Skivhugget</h1>
+    </Container>
+  )
 }

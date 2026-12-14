@@ -5,6 +5,7 @@ import type { UserDto } from "@/types/user"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import Container from "@/components/Container"
 
 export default function ProfilePage() {
   const [user, setUser] = useState<UserDto | null>(null)
@@ -36,31 +37,46 @@ export default function ProfilePage() {
     }
   }
 
-  if (error) return <p className="text-red-600">{error}</p>
-  if (!user) return <p>Laddar...</p>
+  if (error) {
+    return (
+      <Container>
+        <p className="text-red-600">{error}</p>
+      </Container>
+    )
+  }
+
+  if (!user) {
+    return (
+      <Container>
+        <p>Laddar...</p>
+      </Container>
+    )
+  }
 
   return (
-    <div className="max-w-sm space-y-6">
-      <div className="space-y-2">
-        <h1 className="text-2xl font-bold">Min profil</h1>
-        <p>E-post: {user.email}</p>
-        <p>Användarnamn: {user.username}</p>
-        <p>Roll: {user.roleName}</p>
-      </div>
+    <Container>
+      <div className="max-w-sm space-y-6">
+        <div className="space-y-2">
+          <h1 className="text-2xl font-bold">Min profil</h1>
+          <p>E-post: {user.email}</p>
+          <p>Användarnamn: {user.username}</p>
+          <p>Roll: {user.roleName}</p>
+        </div>
 
-      <form onSubmit={handleSubmit} className="space-y-3">
-        <Label htmlFor="username">Nytt användarnamn</Label>
-        <Input
-          id="username"
-          value={newUsername}
-          onChange={(e) => setNewUsername(e.target.value)}
-          required
-        />
-        <Button type="submit" disabled={isSaving}>
-          {isSaving ? "Sparar..." : "Spara"}
-        </Button>
-        {formMessage && <p>{formMessage}</p>}
-      </form>
-    </div>
+        <form onSubmit={handleSubmit} className="space-y-3">
+          <Label htmlFor="username">Nytt användarnamn</Label>
+          <Input
+            id="username"
+            value={newUsername}
+            onChange={(e) => setNewUsername(e.target.value)}
+            required
+          />
+          <Button type="submit" disabled={isSaving}>
+            {isSaving ? "Sparar..." : "Spara"}
+          </Button>
+          {formMessage && <p>{formMessage}</p>}
+        </form>
+      </div>
+    </Container>
   )
 }
