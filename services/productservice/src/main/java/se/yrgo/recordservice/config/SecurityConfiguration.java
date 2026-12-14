@@ -55,6 +55,11 @@ public class SecurityConfiguration {
                                 "/api/music-products/**"
                         ).permitAll()
 
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/campaigns"
+                        ).permitAll()
+
                         // ORDER SERVICE löser vem som får reservera
                         .requestMatchers(
                                 HttpMethod.POST,
