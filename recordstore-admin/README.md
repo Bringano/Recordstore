@@ -17,14 +17,14 @@ npm run dev
 
 ## Registrera skivor
 
-Ange ett Discogs Release ID eller en länk, eller sök på artist och album och filtrera på vinyl, CD eller kassett. Välj rätt utgåva med hjälp av år, format och katalognummer. En befintlig utgåva återanvänds i katalogen. Om utgåvan är ny i katalogen importerar Product Service metadata vid registreringen.
+Ange ett Discogs Release ID eller en länk, eller sök på artist eller album och filtrera på format, region och utgivningsår. Välj rätt utgåva med hjälp av år, format och katalognummer. En befintlig utgåva återanvänds i katalogen. Om utgåvan är ny i katalogen importerar Product Service metadata vid registreringen.
 
 Fyll i antal, skick och försäljningspris per exemplar. Priset måste vara större än noll. För nya exemplar sätter Product Service både skivans och omslagets skick till `NEW`. För begagnade exemplar väljer du båda skicken. Mint är högsta valbara skick. Om svaret på lagerregistreringen uteblir, kontrollera lagersaldot innan du registrerar exemplaren igen.
 
 | Metod | Sökväg | Användning |
 | --- | --- | --- |
 | POST | `/api/auth/login` | Loggar in med ett administratörskonto. |
-| GET | `/api/discogs/releases` | Söker utgåvor med `artist`, `album`, `format` och `page`. Ange minst artist eller album. |
+| GET | `/api/discogs/releases` | Söker utgåvor med `artist`, `album`, `format`, `country`, `year` och `page`. Ange minst artist eller album. |
 | GET | `/api/discogs/releases/{releaseId}` | Förhandsvisar den valda utgåvan. |
 | GET | `/api/music-products` | Läser katalogen för att hitta en produkt med valt `discogsReleaseId`. |
 | POST | `/api/music-products` | Importerar en Discogs-utgåva och returnerar produktens ID. |

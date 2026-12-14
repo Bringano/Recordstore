@@ -93,6 +93,8 @@ export interface ReleaseQuery {
   artist: string
   album: string
   format: string
+  country: string
+  year: string
 }
 
 export interface ReleaseSearch {
@@ -105,6 +107,8 @@ export function searchReleases(query: ReleaseQuery, page: number, token: string)
   if (query.artist.trim()) params.set('artist', query.artist.trim())
   if (query.album.trim()) params.set('album', query.album.trim())
   if (query.format) params.set('format', query.format)
+  if (query.country.trim()) params.set('country', query.country.trim())
+  if (query.year) params.set('year', query.year)
   return request<ReleaseSearch>(releasesPath + '?' + params, 'GET', token)
 }
 

@@ -20,7 +20,7 @@ export function StockRegistrationWizard({ token, onLogin, onExpire, onStock }: {
   const [step, setStep] = useState(0)
   const [mode, setMode] = useState<'id' | 'search'>('id')
   const [input, setInput] = useState('')
-  const [query, setQuery] = useState<ReleaseQuery>({ artist: '', album: '', format: '' })
+  const [query, setQuery] = useState<ReleaseQuery>({ artist: '', album: '', format: '', country: '', year: '' })
   const [matches, setMatches] = useState<ReleaseSearch | null>(null)
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [release, setRelease] = useState<Release | null>(null)
@@ -206,6 +206,20 @@ export function StockRegistrationWizard({ token, onLogin, onExpire, onStock }: {
                     <option value="">Alla format</option>
                     <option value="Vinyl">Vinyl</option><option value="CD">CD</option><option value="Cassette">Kassett</option>
                   </select>
+                </label>
+                <label>Region
+                  <input value={query.country} onChange={event => setQuery({ ...query, country: event.target.value })} placeholder="t.ex. Sweden" />
+                </label>
+                <label>Utgivningsår
+                  <input
+                    value={query.year}
+                    onChange={event => setQuery({ ...query, year: event.target.value })}
+                    inputMode="numeric"
+                    pattern="[0-9]{4}"
+                    maxLength={4}
+                    placeholder="t.ex. 1977"
+                    title="Ange ett fyrsiffrigt år"
+                  />
                 </label>
               </fieldset>
             )}
