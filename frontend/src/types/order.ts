@@ -1,3 +1,5 @@
+import type { Condition } from "./product"
+
 export type OrderStatus = "CREATED" | "CONFIRMED" | "CANCELLED" | "COMPLETED"
 
 export type OrderLineRequest = {
@@ -16,6 +18,12 @@ export type OrderLineDto = {
   reservationId: number
   reservationExpiresAt: string
   productName: string
+  articleNumber: string | null
+  albumTitle: string | null
+  artists: string[]
+  coverImageUrl: string | null
+  mediaCondition: Condition | null
+  sleeveCondition: Condition | null
   quantity: number
   price: number
 }

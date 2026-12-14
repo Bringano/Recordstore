@@ -6,6 +6,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import se.yrgo.orderservice.domain.outbox.Outbox;
+import se.yrgo.orderservice.domain.purchases.Condition;
 import se.yrgo.orderservice.domain.purchases.PurchaseOrder;
 import se.yrgo.orderservice.domain.purchases.PurchaseOrderLine;
 import se.yrgo.orderservice.domain.purchases.dto.PurchaseOrderDto;
@@ -79,6 +80,7 @@ public class PurchaseOrderService {
                 line.getProductId(),
                 line.getMediaCondition(),
                 line.getSleeveCondition(),
+                line.getMediaCondition() == Condition.NEW ? "NEW" : "SECOND_HAND",
                 line.getUnitCost(),
                 line.getQuantity());
     }

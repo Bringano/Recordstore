@@ -4,8 +4,10 @@ import java.util.List;
 
 public record ProductInfo(
                 Long id,
+                String articleNumber,
                 String albumTitle,
-                List<String> artists) {
+                List<String> artists,
+                String coverImageUrl) {
 
         public String displayName() {
                 if (artists == null || artists.isEmpty()) {

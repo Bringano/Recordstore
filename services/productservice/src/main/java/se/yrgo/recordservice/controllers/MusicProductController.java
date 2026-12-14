@@ -3,6 +3,7 @@ package se.yrgo.recordservice.controllers;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import se.yrgo.recordservice.domain.music.albums.Department;
+import se.yrgo.recordservice.dto.product.AddMusicStockRequest;
 import se.yrgo.recordservice.dto.product.CreateMusicProductRequest;
 import se.yrgo.recordservice.dto.product.MusicProductResponse;
 import se.yrgo.recordservice.dto.product.MusicStockResponse;
@@ -58,5 +59,14 @@ public class MusicProductController {
             @PathVariable Department department) {
 
         return musicProductService.getMusicProductsByDepartment(department);
+    }
+
+    @PostMapping("{productId}/stock")
+    @ResponseStatus(HttpStatus.CREATED)
+    public void addMusicStock(
+            @PathVariable Long productId,
+            @RequestBody AddMusicStockRequest request
+            ) {
+        stockService.addMusicStock(productId, request);
     }
 }
