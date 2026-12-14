@@ -22,6 +22,7 @@ import se.yrgo.recordservice.repository.StockItemRepository;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
 
@@ -47,14 +48,20 @@ public class StockService {
     public void addMusicStock(Long productId, AddMusicStockRequest request) {
 
         MusicProduct product = musicProductRepository.findById(productId)
-                .orElseThrow(() -> new IllegalArgumentException("Music product not found"));
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "Music product not found"));
 
         if (request.itemType() == null) {
-            throw new IllegalArgumentException("item type is required");
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "item type is required");
         }
 
         if (request.quantity() <= 0) {
-            throw new IllegalArgumentException("quantity must be positive");
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "quantity must be positive");
         }
 
         if (request.price() == null || request.price().signum() <= 0) {
@@ -73,8 +80,11 @@ public class StockService {
                 : request.sleeveCondition();
 
         if (mediaCondition == null || sleeveCondition == null) {
-            throw new IllegalArgumentException(
-                    "Conditions are required for second hand records");
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Conditions are required for second hand records"
+            );
+
         }
 
         saveMusicStock(
@@ -97,7 +107,9 @@ public class StockService {
             int quantity) {
 
         if (quantity <= 0) {
-            throw new IllegalArgumentException("invalid quantity");
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "invalid quantity");
         }
 
         Optional<MusicProductStockItem> existing =
@@ -136,8 +148,9 @@ public class StockService {
         for (StockReceivedItem item : event.items()) {
             MusicProduct product = musicProductRepository
                     .findById(item.musicProductId())
-                    .orElseThrow(()->
-                            new IllegalArgumentException(
+                    .orElseThrow(() ->
+                            new ResponseStatusException(
+                                    HttpStatus.BAD_REQUEST,
                                     "Product not found"
                             ));
 
@@ -156,7 +169,8 @@ public class StockService {
     public Reservation reserveStock(Long stockItemId, int quantity) {
 
         if (quantity <= 0) {
-            throw new IllegalArgumentException(
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
                     "Quantity must be positive"
             );
         }
@@ -164,7 +178,8 @@ public class StockService {
         StockItem item = stockItemRepository
                 .findLockedById(stockItemId)
                 .orElseThrow(() ->
-                        new IllegalArgumentException(
+                        new ResponseStatusException(
+                                HttpStatus.BAD_REQUEST,
                                 "Stock item not found"
                         ));
 
@@ -172,7 +187,8 @@ public class StockService {
                 - item.getReservedQuantity();
 
         if (available < quantity) {
-            throw new IllegalStateException(
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
                     "Not enough stock available"
             );
         }
@@ -187,7 +203,7 @@ public class StockService {
         reservation.setQuantity(quantity);
         reservation.setStatus(ReservationStatus.ACTIVE);
         reservation.setExpiresAt(
-                LocalDateTime.now().plusMinutes(15)
+                LocalDateTime.now(ZoneId.of("Europe/Zurich")).plusMinutes(15)
         );
 
         return reservationRepository.save(reservation);
@@ -213,7 +229,7 @@ public class StockService {
             );
         }
 
-        if (!reservation.getExpiresAt().isAfter(LocalDateTime.now())) {
+        if (!reservation.getExpiresAt().isAfter(LocalDateTime.now(ZoneId.of("Europe/Zurich")))) {
             throw new IllegalStateException(
                     "Reservation has expired"
             );
