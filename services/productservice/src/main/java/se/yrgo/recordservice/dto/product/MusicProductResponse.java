@@ -1,6 +1,7 @@
 package se.yrgo.recordservice.dto.product;
 
 import se.yrgo.recordservice.domain.music.albums.Department;
+import se.yrgo.recordservice.domain.music.product.Media;
 import se.yrgo.recordservice.domain.music.product.Packaging;
 import se.yrgo.recordservice.domain.music.product.PackagingProperty;
 
@@ -24,6 +25,7 @@ public record MusicProductResponse(
         // Utgåva
         Long discogsReleaseId,
         Integer releaseYear,
+        Media media,
         Packaging packaging,
         PackagingProperty packagingProperty,
         String pressing,

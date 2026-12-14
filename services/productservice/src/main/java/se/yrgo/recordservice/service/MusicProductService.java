@@ -9,21 +9,20 @@ import se.yrgo.recordservice.domain.music.albums.Album;
 import se.yrgo.recordservice.domain.music.albums.Department;
 import se.yrgo.recordservice.domain.music.albums.Genre;
 import se.yrgo.recordservice.domain.music.artists.Artist;
+import se.yrgo.recordservice.domain.music.product.Media;
 import se.yrgo.recordservice.domain.music.product.MusicProduct;
 import se.yrgo.recordservice.domain.music.product.Track;
 import se.yrgo.recordservice.dto.product.CreateMusicProductRequest;
 import se.yrgo.recordservice.dto.product.MusicProductResponse;
 import se.yrgo.recordservice.dto.product.TrackResponse;
 import se.yrgo.recordservice.integration.discogs.DiscogsClient;
-import se.yrgo.recordservice.integration.discogs.dto.DiscogsImageDto;
-import se.yrgo.recordservice.integration.discogs.dto.DiscogsRecordLabelDto;
-import se.yrgo.recordservice.integration.discogs.dto.DiscogsReleaseDto;
-import se.yrgo.recordservice.integration.discogs.dto.DiscogsTrackDto;
+import se.yrgo.recordservice.integration.discogs.dto.*;
 import se.yrgo.recordservice.repository.AlbumRepository;
 import se.yrgo.recordservice.repository.MusicProductRepository;
 import se.yrgo.recordservice.repository.RecordLabelRepository;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 
 @Service
@@ -83,6 +82,7 @@ public class MusicProductService {
         product.setPackaging(request.packaging());
         product.setPackagingProperty(request.packagingProperty());
         product.setPressing(request.pressing());
+        product.setMedia(resolveMedia(releaseDto));
 
         String coverImageUrl = null;
 
@@ -221,6 +221,7 @@ public class MusicProductService {
 
                 product.getDiscogsReleaseId(),
                 product.getReleaseYear(),
+                product.getMedia(),
                 product.getPackaging(),
                 product.getPackagingProperty(),
                 product.getPressing(),
@@ -229,5 +230,31 @@ public class MusicProductService {
 
                 tracklist
         );
+    }
+
+    private Media resolveMedia(DiscogsReleaseDto releaseDto) {
+
+        if (releaseDto.formats() == null || releaseDto.formats().isEmpty()) {
+            return Media.OTHER;
+        }
+
+        for (DiscogsFormatDto format : releaseDto.formats()) {
+
+            if (format.name() == null) {
+                continue;
+            }
+
+            switch (format.name().trim().toLowerCase(Locale.ROOT)) {
+                case "vinyl":
+                    return Media.VINYL;
+                case "cd":
+                    return Media.CD;
+                case "cassette":
+                    return Media.CASSETTE;
+            }
+
+        }
+
+        return Media.OTHER;
     }
 }
