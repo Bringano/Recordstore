@@ -1,6 +1,6 @@
 import { useState } from "react"
-import LoginForm from "@/components/LoginForm"
-import RegisterForm from "@/components/RegisterForm"
+import LoginForm from "@/pages/account/LoginForm"
+import RegisterForm from "@/pages/account/RegisterForm"
 
 function LoginPage() {
   const [isRegistering, setIsRegistering] = useState(false)

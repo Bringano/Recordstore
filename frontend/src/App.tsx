@@ -1,40 +1,41 @@
 import { Route, Routes } from "react-router"
-import Navbar from "@/components/Navbar"
-import HomePage from "@/pages/HomePage"
-import LoginPage from "@/pages/LoginPage"
-import ProfilePage from "@/pages/ProfilePage"
+import Layout from "@/components/Layout"
 import ProtectedRoute from "@/components/ProtectedRoute"
-import CartPage from "@/pages/CartPage"
-import CheckoutPage from "@/pages/CheckoutPage"
+import HomePage from "@/pages/shop/HomePage"
+import ProductsPage from "@/pages/shop/ProductsPage"
+import ProductPage from "@/pages/shop/ProductPage"
+import CartPage from "@/pages/cart/CartPage"
+import CheckoutPage from "@/pages/cart/CheckoutPage"
+import LoginPage from "@/pages/account/LoginPage"
+import ProfilePage from "@/pages/account/ProfilePage"
 
 function App() {
   return (
-    <>
-      <Navbar />
-      <main className="p-6">
-        <Routes>
-          <Route path="/" element={<HomePage />} />
-          <Route path="/login" element={<LoginPage />} />
-          <Route
-            path="/profile"
-            element={
-              <ProtectedRoute>
-                <ProfilePage />
-              </ProtectedRoute>
-            }
-          />
-          <Route path="/cart" element={<CartPage />} />
-          <Route
-            path="/checkout"
-            element={
-              <ProtectedRoute>
-                <CheckoutPage />
-              </ProtectedRoute>
-            }
-          />
-        </Routes>
-      </main>
-    </>
+    <Routes>
+      <Route element={<Layout />}>
+        <Route path="/" element={<HomePage />} />
+        <Route path="/skivor" element={<ProductsPage />} />
+        <Route path="/skivor/:id" element={<ProductPage />} />
+        <Route path="/varukorg" element={<CartPage />} />
+        <Route
+          path="/kassa"
+          element={
+            <ProtectedRoute>
+              <CheckoutPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route path="/logga-in" element={<LoginPage />} />
+        <Route
+          path="/profil"
+          element={
+            <ProtectedRoute>
+              <ProfilePage />
+            </ProtectedRoute>
+          }
+        />
+      </Route>
+    </Routes>
   )
 }
 
