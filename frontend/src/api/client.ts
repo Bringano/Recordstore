@@ -1,7 +1,7 @@
 export const API_URLS = {
-  user: "http://localhost:8081",
-  order: "http://localhost:8082",
-  product: "http://localhost:8083",
+  user: import.meta.env.VITE_USER_API_URL,
+  order: import.meta.env.VITE_ORDER_API_URL,
+  product: import.meta.env.VITE_PRODUCT_API_URL,
 }
 
 export class ApiError extends Error {
