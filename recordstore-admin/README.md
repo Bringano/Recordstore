@@ -31,5 +31,12 @@ Fyll i antal, skick och försäljningspris per exemplar. Priset måste vara stö
 | POST | `/api/music-products/{productId}/stock` | Registrerar exemplar som redan finns på plats. `price` är försäljningspris. Lyckat svar är HTTP 201 utan svarskropp. |
 | GET | `/api/music-products/{id}` | Hämtar produktinformation. |
 | GET | `/api/music-products/{id}/stock` | Hämtar lagersaldo per variant. |
+| POST | `/api/campaigns` | Skapar en kampanj med angivna skivor och rabatter. Svarar med HTTP 201 och ett kampanj-ID i `id`. |
 
 JWT skickas som `Authorization: Bearer <token>` och sparas i Reacts minne under sessionen. En omladdning kräver ny inloggning.
+
+## Kampanjer
+
+Sök i produktkatalogen efter artist, skivnamn eller produkt-ID och välj skivor till kampanjen. Ange namn, startdatum och slutdatum. Båda datumen skickas som `YYYY-MM-DD` och slutdatumet ingår.
+
+Varje skiva skickas med `productId`, `discountType` och `discountValue`. `PERCENTAGE` använder heltal i procent. `FIXED_AMOUNT` och `FIXED_PRICE` använder hela kronor. Ingen rabatt skickas som `PERCENTAGE` och `0`. Product Service tillämpar rabatten på varje lagerpost för den valda produkten.

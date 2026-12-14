@@ -22,6 +22,7 @@ export default defineConfig(({ mode }) => {
     '/api/auth/login': sameOriginApi(env.USER_SERVICE_URL || 'http://localhost:8081'),
     '/api/discogs': sameOriginApi(env.PRODUCT_SERVICE_URL || 'http://localhost:8083'),
     '/api/music-products': sameOriginApi(env.PRODUCT_SERVICE_URL || 'http://localhost:8083'),
+    '/api/campaigns': sameOriginApi(env.PRODUCT_SERVICE_URL || 'http://localhost:8083'),
   }
   return { plugins: [react()], server: { proxy }, preview: { proxy } }
 })

@@ -120,6 +120,21 @@ export function getProducts(token: string, signal?: AbortSignal) {
   return request<Product[]>(productsPath, 'GET', token, undefined, signal)
 }
 
+export type DiscountType = 'PERCENTAGE' | 'FIXED_AMOUNT' | 'FIXED_PRICE'
+
+export interface CampaignInput {
+  name: string
+  startDate: string
+  endDate: string
+  products: { productId: number; discountType: DiscountType; discountValue: number }[]
+}
+
+export async function createCampaign(campaign: CampaignInput, token: string) {
+  const created = await request<{ id: number }>('/api/campaigns', 'POST', token, campaign)
+  if (!Number.isSafeInteger(created.id) || created.id < 1) throw new Error('Product Service did not return a campaign ID')
+  return created
+}
+
 export async function findProductByRelease(id: number, token: string) {
   const products = await getProducts(token)
   return products.find(product => product.discogsReleaseId === id) ?? null

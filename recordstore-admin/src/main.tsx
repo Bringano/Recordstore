@@ -1,18 +1,20 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { createRoot } from 'react-dom/client'
-import { ArrowDownToLine, ArrowUpRight, Disc3, LockKeyhole, LogIn, LogOut, PackageSearch, Search } from 'lucide-react'
+import { ArrowDownToLine, ArrowUpRight, Disc3, LockKeyhole, LogIn, LogOut, PackageSearch, Search, Tag } from 'lucide-react'
 import { ApiError, describeError, getProduct, getStock, registerMusicStock, type Product, type Stock, type StockInput } from './api'
 import { positiveId } from './ids'
 import { CatalogSearchResults } from './CatalogSearchResults'
+import { CampaignPage } from './CampaignPage'
 import { InStockProducts } from './InStockProducts'
 import { LoginDialog, type Session } from './LoginDialog'
 import { ProductDetails, StockTable } from './ProductDetails'
 import { StockRegistrationWizard } from './StockRegistrationWizard'
 import './styles.css'
 
-type View = 'import' | 'stock'
+type View = 'import' | 'stock' | 'campaign'
 function getView(): View {
   const { hash, pathname } = window.location
+  if (hash === '#kampanjer' || (!hash && /^\/kampanjer\/?$/.test(pathname))) return 'campaign'
   return (hash ? hash === '#produkt-lager' : /^\/produkt-lager\/?$/.test(pathname)) ? 'stock' : 'import'
 }
 
@@ -62,6 +64,7 @@ function App() {
         <nav className="navigation" aria-label="Katalog och lager">
           <a href="#registrera" aria-current={view === 'import' ? 'page' : undefined}><ArrowDownToLine size={17} />Registrera skivor</a>
           <a href="#produkt-lager" aria-current={view === 'stock' ? 'page' : undefined}><PackageSearch size={18} />Produkt &amp; lager</a>
+          <a href="#kampanjer" aria-current={view === 'campaign' ? 'page' : undefined}><Tag size={17} />Kampanjer</a>
         </nav>
 
         {notice && <p className="error session-notice" role="alert">{notice}</p>}
@@ -190,6 +193,9 @@ function Workspace({ view, token, onLogin, onExpire }: { view: View; token?: str
           <p className="muted">Kontrollera format, utgivningsår och utgåvans Discogs-ID innan du registrerar exemplaren. Om utgåvan redan finns används butikens befintliga produkt.</p>
         </aside>
       </div>
+      <div hidden={view !== 'campaign'}>
+        <CampaignPage token={token} onLogin={onLogin} onExpire={onExpire} />
+      </div>
       {view === 'stock' && <>
         <div className="workspace">
           <section className="form-panel" aria-labelledby="stock-form-heading">
@@ -226,7 +232,7 @@ function Workspace({ view, token, onLogin, onExpire }: { view: View; token?: str
           </section>}
         </div>
         {token && (query
-          ? <CatalogSearchResults token={token} query={query} onExpire={onExpire} lookingUp={lookingUp} onSelect={openProduct} onClear={() => {
+          ? <CatalogSearchResults token={token} query={query} onExpire={onExpire} lookingUp={lookingUp} onSelect={product => openProduct(product.id)} onClear={() => {
               setQuery('')
               setSearchText('')
               setLookupError('')

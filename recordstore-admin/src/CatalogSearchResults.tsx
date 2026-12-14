@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { ArrowRight } from 'lucide-react'
 import { ApiError, describeError, getProducts, type Product } from './api'
 
@@ -9,14 +9,16 @@ function normalizeSearch(text: string) {
   return text.normalize('NFC').toLocaleLowerCase('sv-SE')
 }
 
-export function CatalogSearchResults({ token, query, onExpire, onSelect, onClear, lookingUp }: {
+export function CatalogSearchResults({ token, query, onExpire, onSelect, onClear, lookingUp, selectedIds }: {
   token: string
   query: string
   onExpire: () => void
-  onSelect: (id: number) => void
+  onSelect: (product: Product) => void
   onClear: () => void
   lookingUp: boolean
+  selectedIds?: ReadonlySet<number>
 }) {
+  const headingId = useId()
   const [products, setProducts] = useState<Product[] | null>(null)
   const [requested, setRequested] = useState({ query: '', page: 1 })
   const [error, setError] = useState('')
@@ -43,16 +45,18 @@ export function CatalogSearchResults({ token, query, onExpire, onSelect, onClear
   const terms = normalizeSearch(query).split(/\s+/)
   const matches = products?.filter(product => {
     const searchable = normalizeSearch([product.albumTitle, ...product.artists].join(' '))
-    return terms.every(term => searchable.includes(term))
+    return terms.every(term => searchable.includes(term) || (
+      selectedIds && (term === String(product.id) || term === '#' + product.id)
+    ))
   })
   const page = requested.query === query ? requested.page : 1
   const pageCount = Math.ceil((matches?.length ?? 0) / pageSize)
   const visible = matches?.slice((page - 1) * pageSize, page * pageSize)
 
   return (
-    <section className="form-panel results" aria-labelledby="catalog-search-heading">
+    <section className="form-panel results" aria-labelledby={headingId}>
       <div className="stock-heading">
-        <h2 id="catalog-search-heading">Sökresultat</h2>
+        <h2 id={headingId}>Sökresultat</h2>
         <button type="button" className="session-button" onClick={onClear}>Rensa sökning</button>
       </div>
       {products === null && !error && <p className="muted" role="status">Söker i katalogen…</p>}
@@ -65,12 +69,12 @@ export function CatalogSearchResults({ token, query, onExpire, onSelect, onClear
         <ul className="in-stock-list">
           {visible.map(product => (
             <li key={product.id}>
-              <button type="button" className="in-stock-row" disabled={lookingUp} onClick={() => onSelect(product.id)}>
+              <button type="button" className="in-stock-row" disabled={lookingUp || selectedIds?.has(product.id)} onClick={() => onSelect(product)}>
                 <span>
                   <strong>{product.albumTitle}</strong>
                   <small>{[product.artists.join(', '), '#' + product.id].filter(Boolean).join(' · ')}</small>
                 </span>
-                <ArrowRight size={16} aria-hidden="true" />
+                {selectedIds ? (selectedIds.has(product.id) ? 'Tillagd' : 'Lägg till') : <ArrowRight size={16} aria-hidden="true" />}
               </button>
             </li>
           ))}
