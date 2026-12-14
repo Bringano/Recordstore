@@ -2,13 +2,20 @@ package se.yrgo.orderservice.domain.orders;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 
+import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.OrderColumn;
 
 @Entity
 public class OrderLine {
@@ -30,6 +37,27 @@ public class OrderLine {
 
     @Column(nullable = false, updatable = false)
     private String productName;
+
+    @Column(updatable = false)
+    private String articleNumber;
+
+    @Column(updatable = false)
+    private String albumTitle;
+
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "order_line_artists", joinColumns = @JoinColumn(name = "order_line_id"))
+    @OrderColumn(name = "position")
+    @Column(name = "artist", nullable = false)
+    private List<String> artists = new ArrayList<>();
+
+    @Column(updatable = false)
+    private String coverImageUrl;
+
+    @Column(updatable = false)
+    private String mediaCondition;
+
+    @Column(updatable = false)
+    private String sleeveCondition;
 
     @Column(nullable = false, updatable = false)
     private int quantity;
@@ -63,6 +91,22 @@ public class OrderLine {
         this.price = price;
     }
 
+    public void describeProduct(
+            String articleNumber,
+            String albumTitle,
+            List<String> artists,
+            String coverImageUrl) {
+        this.articleNumber = articleNumber;
+        this.albumTitle = albumTitle;
+        this.artists = artists == null ? new ArrayList<>() : new ArrayList<>(artists);
+        this.coverImageUrl = coverImageUrl;
+    }
+
+    public void describeCondition(String mediaCondition, String sleeveCondition) {
+        this.mediaCondition = mediaCondition;
+        this.sleeveCondition = sleeveCondition;
+    }
+
     public Long getId() {
         return id;
     }
@@ -85,6 +129,30 @@ public class OrderLine {
 
     public String getProductName() {
         return productName;
+    }
+
+    public String getArticleNumber() {
+        return articleNumber;
+    }
+
+    public String getAlbumTitle() {
+        return albumTitle;
+    }
+
+    public List<String> getArtists() {
+        return artists;
+    }
+
+    public String getCoverImageUrl() {
+        return coverImageUrl;
+    }
+
+    public String getMediaCondition() {
+        return mediaCondition;
+    }
+
+    public String getSleeveCondition() {
+        return sleeveCondition;
     }
 
     public int getQuantity() {
