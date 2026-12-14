@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import Container from "@/components/Container"
 import { inputClass, labelClass } from "@/pages/account/formStyles"
+import ReceiptList from "./ReceiptList"
 
 const boxHeadingClass = "mb-6 border-b-[1.5px] border-ink pb-4 font-display text-3xl font-extrabold uppercase"
 
@@ -108,6 +109,7 @@ export default function ProfilePage() {
         </section>
       </div>
       <OrderTable />
+      <ReceiptList />
     </Container>
   )
 }
