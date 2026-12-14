@@ -18,9 +18,7 @@ function LoginPage() {
           {isRegistering ? "Har du redan ett konto? " : "Har du inget konto? "}
           <button
             type="button"
-            className="text-orange underline underline-offset-4"
-            onClick={() => setIsRegistering(!isRegistering)}
-          >
+            className="text-orange underline underline-offset-4 transition-colors hover:text-ink hover:decoration-2" onClick={() => setIsRegistering(!isRegistering)}>
             {isRegistering ? "Logga in här" : "Registrera dig här"}
           </button>
         </p>
