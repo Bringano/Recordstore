@@ -1,5 +1,6 @@
 package se.yrgo.recordservice.controllers;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import se.yrgo.recordservice.dto.campaign.CampaignProductRequest;
 import se.yrgo.recordservice.dto.campaign.CampaignResponse;
@@ -18,6 +19,8 @@ public class CampaignController {
         this.campaignService = campaignService;
     }
 
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
     public CampaignResponse createCampaign(@RequestBody CreateCampaignRequest request) {
         return campaignService.createCampaign(request);
     }
