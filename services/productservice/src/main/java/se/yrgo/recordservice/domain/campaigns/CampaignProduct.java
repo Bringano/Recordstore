@@ -2,7 +2,6 @@ package se.yrgo.recordservice.domain.campaigns;
 
 import jakarta.persistence.*;
 import se.yrgo.recordservice.domain.Product;
-import se.yrgo.recordservice.domain.music.product.MusicProduct;
 
 @Entity
 @Table(
@@ -24,18 +23,16 @@ public class CampaignProduct {
 
     @Enumerated(EnumType.STRING)
     private DiscountType discountType;
+
+    @Column(nullable = false)
     private int discountValue;
 
     public CampaignProduct() {
 
     }
 
-    public Product getProduct() {
-        return product;
-    }
-
-    public void setProduct(Product product) {
-        this.product = product;
+    public Long getId() {
+        return id;
     }
 
     public Campaign getCampaign() {
@@ -46,4 +43,27 @@ public class CampaignProduct {
         this.campaign = campaign;
     }
 
+    public Product getProduct() {
+        return product;
+    }
+
+    public void setProduct(Product product) {
+        this.product = product;
+    }
+
+    public DiscountType getDiscountType() {
+        return discountType;
+    }
+
+    public void setDiscountType(DiscountType discountType) {
+        this.discountType = discountType;
+    }
+
+    public int getDiscountValue() {
+        return discountValue;
+    }
+
+    public void setDiscountValue(int discountValue) {
+        this.discountValue = discountValue;
+    }
 }
