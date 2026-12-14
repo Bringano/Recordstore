@@ -8,6 +8,7 @@ public record StockReceivedItem(
         Long musicProductId,
         Condition mediaCondition,
         Condition sleeveCondition,
+        String itemType,
         BigDecimal price,
         int quantity) {
 
