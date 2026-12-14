@@ -43,6 +43,7 @@ public class StockService {
 
     @Transactional
     public void addMusicStock(Long productId, AddMusicStockRequest request) {
+
         MusicProduct product = musicProductRepository.findById(productId)
                 .orElseThrow(() -> new IllegalArgumentException("Music product not found"));
 
@@ -54,8 +55,8 @@ public class StockService {
             throw new IllegalArgumentException("quantity must be positive");
         }
 
-        if (request.price().signum() < 0) {
-            throw new IllegalArgumentException("price must be positive");
+        if (request.price() == null || request.price().signum() <= 0) {
+            throw new IllegalArgumentException("price greater than zero");
         }
 
         Condition mediaCondition = request.itemType() == ItemType.NEW
@@ -70,10 +71,19 @@ public class StockService {
             throw new IllegalArgumentException(
                     "Conditions are required for second hand records");
         }
+
+        saveMusicStock(
+                product,
+                mediaCondition,
+                sleeveCondition,
+                request.itemType(),
+                request.price(),
+                request.quantity()
+        );
     }
 
-    @Transactional
-    public void addMusicStock(
+
+    private void saveMusicStock(
             MusicProduct product,
             Condition mediaCondition,
             Condition sleeveCondition,
@@ -126,7 +136,7 @@ public class StockService {
                                     "Product not found"
                             ));
 
-            addMusicStock(
+            saveMusicStock(
                     product,
                     item.mediaCondition(),
                     item.sleeveCondition(),
