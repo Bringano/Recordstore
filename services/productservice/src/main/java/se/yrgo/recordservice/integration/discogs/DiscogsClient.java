@@ -53,6 +53,8 @@ public class DiscogsClient {
             String artist,
             String album,
             String format,
+            String country,
+            Integer year,
             int page) {
 
         return restClient.get()
@@ -73,6 +75,14 @@ public class DiscogsClient {
 
                     if (format != null && !format.isBlank()) {
                         uriBuilder.queryParam("format", format);
+                    }
+
+                    if (country != null && !country.isBlank()) {
+                        uriBuilder.queryParam("country", country);
+                    }
+
+                    if (year != null) {
+                        uriBuilder.queryParam("year", year);
                     }
 
                     return uriBuilder.build();
