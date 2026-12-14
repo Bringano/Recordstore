@@ -49,6 +49,38 @@ public class DiscogsClient {
                 .body(DiscogsSearchResponse.class);
     }
 
+    public DiscogsSearchResponse searchReleases(
+            String artist,
+            String album,
+            String format,
+            int page) {
+
+        return restClient.get()
+                .uri(uriBuilder -> {
+
+                    uriBuilder.path("/database/search")
+                            .queryParam("type", "release")
+                            .queryParam("page", page)
+                            .queryParam("per_page", 20);
+
+                    if (artist != null && !artist.isBlank()) {
+                        uriBuilder.queryParam("artist", artist);
+                    }
+
+                    if (album != null && !album.isBlank()) {
+                        uriBuilder.queryParam("release_title", album);
+                    }
+
+                    if (format != null && !format.isBlank()) {
+                        uriBuilder.queryParam("format", format);
+                    }
+
+                    return uriBuilder.build();
+                })
+                .retrieve()
+                .body(DiscogsSearchResponse.class);
+    }
+
     public DiscogsReleaseDto getRelease(Long releaseId) {
 
         return restClient.get()
