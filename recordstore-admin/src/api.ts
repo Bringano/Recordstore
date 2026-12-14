@@ -35,7 +35,7 @@ export class ApiError extends Error {
   }
 }
 
-async function fetchApi(path: string, method: 'GET' | 'POST', token?: string, body?: object, signal?: AbortSignal): Promise<Response> {
+async function fetchApi(path: string, method: 'GET' | 'POST' | 'PATCH', token?: string, body?: object, signal?: AbortSignal): Promise<Response> {
   const headers = new Headers({ Accept: 'application/json' })
   if (token) headers.set('Authorization', 'Bearer ' + token)
   if (body) headers.set('Content-Type', 'application/json')
@@ -150,6 +150,10 @@ export interface ProductInput {
 
 export function createProduct(product: ProductInput, token: string) {
   return request<Product>(productsPath, 'POST', token, product)
+}
+
+export async function updateAlbumInfo(id: number, info: string, token: string): Promise<void> {
+  await fetchApi('/api/albums/' + id, 'PATCH', token, { info })
 }
 
 export interface StockInput {

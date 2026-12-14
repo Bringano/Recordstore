@@ -1,7 +1,7 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { ArrowDownToLine, ArrowRight, LockKeyhole } from 'lucide-react'
 import {
-  ApiError, createProduct, describeError, findProductByRelease, getRelease, registerMusicStock, searchReleases,
+  ApiError, createProduct, describeError, findProductByRelease, getRelease, registerMusicStock, searchReleases, updateAlbumInfo,
   type Product, type ProductInput, type Release, type ReleaseQuery, type ReleaseSearch, type StockInput,
 } from './api'
 import { discogsId } from './ids'
@@ -25,6 +25,7 @@ export function StockRegistrationWizard({ token, onLogin, onExpire, onStock }: {
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [release, setRelease] = useState<Release | null>(null)
   const [product, setProduct] = useState<Product | null>(null)
+  const [albumInfoDraft, setAlbumInfoDraft] = useState<string | null>(null)
   const [completed, setCompleted] = useState<{ product: Product; quantity: number } | null>(null)
   const [uncertainStock, setUncertainStock] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -51,6 +52,7 @@ export function StockRegistrationWizard({ token, onLogin, onExpire, onStock }: {
 
   async function inspectRelease(id: number, jwt: string) {
     const [details, existing] = await Promise.all([getRelease(id, jwt), findProductByRelease(id, jwt)])
+    if (release?.id !== id) setAlbumInfoDraft(null)
     setRelease(details)
     setProduct(existing)
   }
@@ -61,6 +63,7 @@ export function StockRegistrationWizard({ token, onLogin, onExpire, onStock }: {
       setSelectedId(null)
       setRelease(null)
       setProduct(null)
+      setAlbumInfoDraft(null)
       setStep(1)
     }, () => 'Sökningen på Discogs misslyckades. Försök igen.')
   }
@@ -107,6 +110,8 @@ export function StockRegistrationWizard({ token, onLogin, onExpire, onStock }: {
 
     const form = new FormData(event.currentTarget)
     const value = (name: string) => String(form.get(name) ?? '').trim()
+    const albumInfo = value('albumInfo')
+    const changedAlbumInfo = albumInfoDraft !== null && albumInfo !== (product?.albumInfo ?? '').trim()
     const itemType = value('itemType') === 'NEW' ? 'NEW' : 'SECOND_HAND'
     const productInput: ProductInput = {
       discogsReleaseId: release.id,
@@ -123,7 +128,7 @@ export function StockRegistrationWizard({ token, onLogin, onExpire, onStock }: {
       sleeveCondition: itemType === 'NEW' ? null : value('sleeveCondition'),
     }
 
-    let writingStock = false
+    let writing: 'product' | 'album' | 'stock' = 'product'
     await run(async jwt => {
       let selected = product ?? await findProductByRelease(release.id, jwt)
       if (!selected) {
@@ -138,11 +143,20 @@ export function StockRegistrationWizard({ token, onLogin, onExpire, onStock }: {
       }
 
       setProduct(selected)
-      writingStock = true
+      if (changedAlbumInfo && albumInfo !== (selected.albumInfo ?? '').trim()) {
+        writing = 'album'
+        await updateAlbumInfo(selected.albumId, albumInfo, jwt)
+        selected = { ...selected, albumInfo }
+        setProduct(selected)
+        setAlbumInfoDraft(null)
+      }
+
+      writing = 'stock'
       await registerMusicStock(selected.id, stock, jwt)
       setCompleted({ product: selected, quantity: stock.quantity })
     }, failure => {
-      if (!writingStock) return describeError(failure, 'import')
+      if (writing === 'product') return describeError(failure, 'import')
+      if (writing === 'album') return 'Albuminformationen kunde inte sparas. Inga exemplar lades till. Försök igen.'
       if (failure instanceof ApiError && [400, 404, 405, 409, 422].includes(failure.status)) {
         return 'Lagerposten kunde inte registreras. Kontrollera produkt, antal, skick och pris.'
       }
@@ -158,6 +172,7 @@ export function StockRegistrationWizard({ token, onLogin, onExpire, onStock }: {
     setProduct(null)
     setRelease(null)
     setMatches(null)
+    setAlbumInfoDraft(null)
     setSelectedId(null)
     setInput('')
     setError('')
@@ -246,7 +261,9 @@ export function StockRegistrationWizard({ token, onLogin, onExpire, onStock }: {
           {step === 2 && release && <form onSubmit={register}>
             <ReleasePreview release={release} />
             <p className="muted">{product ? 'Finns redan i katalogen som produkt #' + product.id + '.' : 'Utgåvan läggs till i katalogen vid registreringen.'}</p>
-            <fieldset className="wizard-inputs" disabled={busy || uncertainStock}><StockRegistrationFields existing={Boolean(product)} /></fieldset>
+            <fieldset className="wizard-inputs" disabled={busy || uncertainStock}>
+              <StockRegistrationFields existing={Boolean(product)} albumInfo={albumInfoDraft ?? product?.albumInfo ?? ''} onAlbumInfoChange={setAlbumInfoDraft} />
+            </fieldset>
             <div className="form-actions wizard-actions">
               {uncertainStock && product ? <>
                 <button type="button" className="primary" onClick={() => onStock(product.id)}>Kontrollera lagersaldo</button>

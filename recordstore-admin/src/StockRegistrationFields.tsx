@@ -5,7 +5,11 @@ function Options({ values }: { values: string[][] }) {
   return <>{values.map(([value, name]) => <option key={value} value={value}>{name}</option>)}</>
 }
 
-export function StockRegistrationFields({ existing }: { existing: boolean }) {
+export function StockRegistrationFields({ existing, albumInfo, onAlbumInfoChange }: {
+  existing: boolean
+  albumInfo: string
+  onAlbumInfoChange: (value: string) => void
+}) {
   const [isNew, setIsNew] = useState(true)
 
   return (
@@ -21,6 +25,11 @@ export function StockRegistrationFields({ existing }: { existing: boolean }) {
         <label>Pressning<input name="pressing" maxLength={255} placeholder="Valfritt" /></label>
         <label>Befintligt album-ID<input name="albumId" type="number" min="1" step="1" max={Number.MAX_SAFE_INTEGER} placeholder="Valfritt" /></label>
       </fieldset>}
+      <label>Albuminformation
+        <textarea name="albumInfo" value={albumInfo} onChange={event => onAlbumInfoChange(event.target.value)} rows={4} maxLength={255}
+          aria-describedby="album-info-hint" />
+      </label>
+      <p className="muted album-info-hint" id="album-info-hint">Valfritt. Texten delas av alla utgåvor av albumet.</p>
       <fieldset className="registration-fields">
         <legend>Lageruppgifter</legend>
         <label>Vara

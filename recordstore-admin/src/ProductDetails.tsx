@@ -35,7 +35,7 @@ export function ProductDetails({ product, created }: { product: Product; created
           <div><dt>Förpackning</dt><dd>{product.packaging?.toLowerCase().replaceAll('_', ' ') ?? 'Ej angiven'}</dd></div>
           {metadata.map(([label, value]) => value ? <div key={label}><dt>{label}</dt><dd>{value}</dd></div> : null)}
         </dl>
-        {product.albumInfo && <p className="muted">{product.albumInfo}</p>}
+        {product.albumInfo && <p className="muted album-info">{product.albumInfo}</p>}
         {product.tracklist?.length > 0 && <details className="product-tracklist">
           <summary>Låtlista</summary>
           <ul>{product.tracklist.map((track, index) => <li key={index}>{[track.position, track.title, track.duration].filter(Boolean).join(' · ')}</li>)}</ul>

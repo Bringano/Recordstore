@@ -21,6 +21,8 @@ Ange ett Discogs Release ID eller en länk, eller sök på artist eller album oc
 
 Fyll i antal, skick och försäljningspris per exemplar. Priset måste vara större än noll. För nya exemplar sätter Product Service både skivans och omslagets skick till `NEW`. För begagnade exemplar väljer du båda skicken. Mint är högsta valbara skick. Om svaret på lagerregistreringen uteblir, kontrollera lagersaldot innan du registrerar exemplaren igen.
 
+I steg 3 kan du även fylla i eller ändra den valfria albuminformationen. Texten delas av alla utgåvor av albumet. Ändringar sparas innan exemplaren registreras i lagret.
+
 | Metod | Sökväg | Användning |
 | --- | --- | --- |
 | POST | `/api/auth/login` | Loggar in med ett administratörskonto. |
@@ -28,6 +30,7 @@ Fyll i antal, skick och försäljningspris per exemplar. Priset måste vara stö
 | GET | `/api/discogs/releases/{releaseId}` | Förhandsvisar den valda utgåvan. |
 | GET | `/api/music-products` | Läser katalogen för att hitta en produkt med valt `discogsReleaseId`. |
 | POST | `/api/music-products` | Importerar en Discogs-utgåva och returnerar produktens ID. |
+| PATCH | `/api/albums/{albumId}` | Sparar albuminformationen som `info`. Lyckat svar är HTTP 204 utan svarskropp. |
 | POST | `/api/music-products/{productId}/stock` | Registrerar exemplar som redan finns på plats. `price` är försäljningspris. Lyckat svar är HTTP 201 utan svarskropp. |
 | GET | `/api/music-products/{id}` | Hämtar produktinformation. |
 | GET | `/api/music-products/{id}/stock` | Hämtar lagersaldo per variant. |
