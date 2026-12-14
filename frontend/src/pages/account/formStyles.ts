@@ -5,3 +5,5 @@ export const inputClass =
 
 export const buttonClass =
     "h-14 w-full bg-ink font-display text-lg font-bold uppercase tracking-wider text-sand hover:bg-orange disabled:opacity-60"
+
+export const tagClass = "inline-block border-[1.5px] border-ink px-2 py-0.5 font-display text-sm font-bold uppercase"
