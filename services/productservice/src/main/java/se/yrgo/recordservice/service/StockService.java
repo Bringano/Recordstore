@@ -9,6 +9,7 @@ import se.yrgo.recordservice.domain.music.stockitem.Condition;
 import se.yrgo.recordservice.domain.music.stockitem.MusicProductStockItem;
 import se.yrgo.recordservice.domain.reservation.Reservation;
 import se.yrgo.recordservice.domain.reservation.ReservationStatus;
+import se.yrgo.recordservice.dto.product.AddMusicStockRequest;
 import se.yrgo.recordservice.dto.product.MusicStockResponse;
 import se.yrgo.recordservice.messaging.dto.StockReceivedEvent;
 import se.yrgo.recordservice.messaging.dto.StockReceivedItem;
@@ -38,6 +39,37 @@ public class StockService {
         this.musicProductRepository = musicProductRepository;
         this.stockItemRepository = stockItemRepository;
         this.reservationRepository = reservationRepository;
+    }
+
+    @Transactional
+    public void addMusicStock(Long productId, AddMusicStockRequest request) {
+        MusicProduct product = musicProductRepository.findById(productId)
+                .orElseThrow(() -> new IllegalArgumentException("Music product not found"));
+
+        if (request.itemType() == null) {
+            throw new IllegalArgumentException("item type is required");
+        }
+
+        if (request.quantity() <= 0) {
+            throw new IllegalArgumentException("quantity must be positive");
+        }
+
+        if (request.price().signum() < 0) {
+            throw new IllegalArgumentException("price must be positive");
+        }
+
+        Condition mediaCondition = request.itemType() == ItemType.NEW
+                ? Condition.MINT
+                : request.mediaCondition();
+
+        Condition sleeveCondition = request.itemType() == ItemType.NEW
+                ? Condition.MINT
+                : request.sleeveCondition();
+
+        if (mediaCondition == null || sleeveCondition == null) {
+            throw new IllegalArgumentException(
+                    "Conditions are required for second hand records");
+        }
     }
 
     @Transactional
