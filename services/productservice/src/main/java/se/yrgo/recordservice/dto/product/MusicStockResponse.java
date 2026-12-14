@@ -9,6 +9,8 @@ public record MusicStockResponse(
         Condition mediaCondition,
         Condition sleeveCondition,
         BigDecimal price,
+        BigDecimal effectivePrice,
+        Long campaignId,
         int quantity,
         int reservedQuantity,
         int availableQuantity
