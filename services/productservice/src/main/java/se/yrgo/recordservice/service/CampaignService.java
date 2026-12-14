@@ -20,6 +20,8 @@ import se.yrgo.recordservice.repository.CampaignRepository;
 import se.yrgo.recordservice.repository.CampaignProductRepository;
 import se.yrgo.recordservice.repository.MusicProductRepository;
 
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -143,6 +145,20 @@ public class CampaignService {
     public List<CampaignResponse> getAllCampaigns() {
 
         return campaignRepository.findAll()
+                .stream()
+                .map(this::toResponse)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<CampaignResponse> getActiveCampaigns() {
+
+        LocalDate today = LocalDate.now(ZoneId.of("Europe/Zurich"));
+
+        return campaignRepository
+                .findByStartDateLessThanEqualAndEndDateGreaterThanEqual(
+                        today, today
+                )
                 .stream()
                 .map(this::toResponse)
                 .toList();

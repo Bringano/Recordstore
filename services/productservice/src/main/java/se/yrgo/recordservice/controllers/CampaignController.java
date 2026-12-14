@@ -25,12 +25,17 @@ public class CampaignController {
         return campaignService.createCampaign(request);
     }
 
+    @GetMapping
+    public List<CampaignResponse> getActiveCampaigns() {
+        return campaignService.getActiveCampaigns();
+    }
+
     @GetMapping("/{id}")
     public CampaignResponse getCampaign(@PathVariable Long id) {
         return campaignService.getCampaign(id);
     }
 
-    @GetMapping
+    @GetMapping("/all")
     public List<CampaignResponse> getAllCampaigns() {
         return campaignService.getAllCampaigns();
     }
