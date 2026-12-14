@@ -44,6 +44,11 @@ public class SecurityConfiguration {
 
                 .authorizeHttpRequests(request -> request
 
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/music-products/*/stock"
+                        ).hasRole("ADMIN")
+
                         // Alla får läsa (det är min tjänst som bygger upp vår sida)
                         .requestMatchers(
                                 HttpMethod.GET,
@@ -59,12 +64,13 @@ public class SecurityConfiguration {
                         // ORDER SERVICE bestämmer vem som får göra klart
                         // eller avbryta en reservation
                         .requestMatchers(
+                                HttpMethod.POST,
                                 "/api/reservations/*/complete",
                                 "/api/reservations/*/cancel"
                         ).hasRole("ORDER_SERVICE")
 
                         // Övriga anrop endast för ADMIN
-                        .anyRequest().permitAll()
+                        .anyRequest().hasRole("ADMIN")
                 )
 
                 .oauth2ResourceServer(oauth2 -> oauth2
