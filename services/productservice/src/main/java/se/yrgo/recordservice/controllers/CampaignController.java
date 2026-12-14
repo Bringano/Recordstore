@@ -1,0 +1,37 @@
+package se.yrgo.recordservice.controllers;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.*;
+import se.yrgo.recordservice.dto.campaign.CampaignProductRequest;
+import se.yrgo.recordservice.dto.campaign.CampaignResponse;
+import se.yrgo.recordservice.dto.campaign.CreateCampaignRequest;
+import se.yrgo.recordservice.service.CampaignService;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/campaigns")
+public class CampaignController {
+
+    private final CampaignService campaignService;
+
+    public CampaignController(CampaignService campaignService) {
+        this.campaignService = campaignService;
+    }
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    public CampaignResponse createCampaign(@RequestBody CreateCampaignRequest request) {
+        return campaignService.createCampaign(request);
+    }
+
+    @GetMapping("/{id}")
+    public CampaignResponse getCampaign(@PathVariable Long id) {
+        return campaignService.getCampaign(id);
+    }
+
+    @GetMapping
+    public List<CampaignResponse> getAllCampaigns() {
+        return campaignService.getAllCampaigns();
+    }
+}
