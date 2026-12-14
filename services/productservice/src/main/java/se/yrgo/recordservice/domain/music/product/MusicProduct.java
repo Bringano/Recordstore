@@ -44,6 +44,10 @@ public class MusicProduct extends Product {
     @OrderColumn(name = "track_order")
     private List<Track> tracklist = new ArrayList<>();
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private Media media;
+
     public MusicProduct() {
     }
 
@@ -125,5 +129,13 @@ public class MusicProduct extends Product {
 
     public void setTracklist(List<Track> tracklist) {
         this.tracklist = tracklist;
+    }
+
+    public Media getMedia() {
+        return media;
+    }
+
+    public void setMedia(Media media) {
+        this.media = media;
     }
 }

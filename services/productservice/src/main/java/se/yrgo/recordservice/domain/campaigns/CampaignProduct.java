@@ -28,7 +28,6 @@ public class CampaignProduct {
     private int discountValue;
 
     public CampaignProduct() {
-
     }
 
     public Long getId() {
