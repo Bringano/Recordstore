@@ -1,13 +1,16 @@
 package se.yrgo.recordservice.service;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 import se.yrgo.recordservice.domain.music.albums.Album;
 import se.yrgo.recordservice.domain.music.albums.Department;
 import se.yrgo.recordservice.domain.music.albums.Genre;
 import se.yrgo.recordservice.domain.music.artists.Artist;
 import se.yrgo.recordservice.dto.album.AlbumResponse;
 import se.yrgo.recordservice.dto.album.CreateAlbumRequest;
+import se.yrgo.recordservice.dto.album.UpdateAlbumInfoRequest;
 import se.yrgo.recordservice.integration.discogs.dto.DiscogsArtistDto;
 import se.yrgo.recordservice.integration.discogs.dto.DiscogsReleaseDto;
 import se.yrgo.recordservice.repository.AlbumRepository;
@@ -141,5 +144,24 @@ public class AlbumService {
                 saved.getName(),
                 saved.getDiscogsMasterId()
         );
+    }
+
+    @Transactional
+    public void updateAlbumInfo(Long albumId, UpdateAlbumInfoRequest request) {
+
+        Album album = albumRepository.findById(albumId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Album not found"
+                ));
+
+        if (request.info() == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Album info is required"
+            );
+        }
+
+        album.setInfo(request.info());
     }
 }
