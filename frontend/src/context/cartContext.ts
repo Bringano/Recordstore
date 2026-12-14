@@ -1,9 +1,15 @@
 import { createContext, useContext } from "react"
+import type { Condition } from "@/types/product"
 
 export type CartItem = {
   productId: number
   stockItemId: number
-  productName: string
+  artists: string[]
+  albumTitle: string
+  articleNumber: string
+  coverImageUrl: string | null
+  mediaCondition: Condition
+  sleeveCondition: Condition
   price: number
   quantity: number
 }
@@ -12,8 +18,8 @@ export type CartContextValue = {
   items: CartItem[]
   totalCount: number
   totalPrice: number
-  addItem: (item: CartItem) => void
-  removeItem: (stockItemId: number) => void
+  addToCart: (item: Omit<CartItem, "quantity">, quantity?: number) => void
+  removeFromCart: (stockItemId: number) => void
   clearCart: () => void
 }
 
