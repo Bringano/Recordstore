@@ -1,7 +1,7 @@
 package se.yrgo.recordservice.domain.music.stockitem;
 
 import jakarta.persistence.*;
-import se.yrgo.recordservice.domain.StockItem;
+import se.yrgo.recordservice.domain.stockitem.StockItem;
 import se.yrgo.recordservice.domain.music.product.MusicProduct;
 
 @Entity

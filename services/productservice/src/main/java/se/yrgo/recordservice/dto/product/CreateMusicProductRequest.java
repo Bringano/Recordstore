@@ -4,9 +4,9 @@ import se.yrgo.recordservice.domain.music.product.Packaging;
 import se.yrgo.recordservice.domain.music.product.PackagingProperty;
 
 public record CreateMusicProductRequest(
-        Long discogsReleasId,
+        Long discogsReleaseId,
         Long albumId,
-        Packaging packagin,
+        Packaging packaging,
         PackagingProperty packagingProperty,
         String pressing
 ) {

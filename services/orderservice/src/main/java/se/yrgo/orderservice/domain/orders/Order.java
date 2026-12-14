@@ -75,16 +75,12 @@ public class Order {
     }
 
     public void cancel() {
-        if (status == OrderStatus.COMPLETED) {
-            throw new IllegalStateException("Cannot cancel a completed order");
-        }
-        if (status == OrderStatus.CANCELLED) {
-            throw new IllegalStateException("Order already cancelled");
+        if (status != OrderStatus.CREATED) {
+            throw new IllegalStateException("Only a CREATED order can be cancelled, this order is " + status);
         }
         status = OrderStatus.CANCELLED;
     }
 
-    @SuppressWarnings("null")
     public BigDecimal getTotal() {
         return lines.stream()
                 .map(l -> l.getPrice().multiply(BigDecimal.valueOf(l.getQuantity())))

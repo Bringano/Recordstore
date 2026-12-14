@@ -74,7 +74,6 @@ public class PurchaseOrder {
         status = PurchaseStatus.CANCELLED;
     }
 
-    @SuppressWarnings("null")
     public BigDecimal getTotalCost() {
         return lines.stream()
                 .map(l -> l.getUnitCost().multiply(BigDecimal.valueOf(l.getQuantity())))

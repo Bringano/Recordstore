@@ -6,8 +6,10 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.client.ResourceAccessException;
 
 import se.yrgo.orderservice.client.exceptions.ProductNotFoundException;
+import se.yrgo.orderservice.client.exceptions.ProductServiceException;
 import se.yrgo.orderservice.services.orders.exceptions.OrderNotFoundException;
 import se.yrgo.orderservice.services.purchases.exceptions.PurchaseOrderNotFoundException;
 import se.yrgo.orderservice.services.receipts.exceptions.ReceiptNotFoundException;
@@ -43,6 +45,16 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(IllegalStateException.class)
     public ResponseEntity<ErrorResponse> handleConflict(IllegalStateException e) {
         return build(HttpStatus.CONFLICT, e.getMessage());
+    }
+
+    @ExceptionHandler(ProductServiceException.class)
+    public ResponseEntity<ErrorResponse> handleProductService(ProductServiceException e) {
+        return build(HttpStatus.BAD_GATEWAY, e.getMessage());
+    }
+
+    @ExceptionHandler(ResourceAccessException.class)
+    public ResponseEntity<ErrorResponse> handleUnavailable(ResourceAccessException e) {
+        return build(HttpStatus.SERVICE_UNAVAILABLE, "Productservice is unavailable");
     }
 
     @ExceptionHandler(Exception.class)

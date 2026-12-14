@@ -2,7 +2,8 @@ package se.yrgo.recordservice.service;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import se.yrgo.recordservice.domain.StockItem;
+import se.yrgo.recordservice.domain.stockitem.ItemType;
+import se.yrgo.recordservice.domain.stockitem.StockItem;
 import se.yrgo.recordservice.domain.music.product.MusicProduct;
 import se.yrgo.recordservice.domain.music.stockitem.Condition;
 import se.yrgo.recordservice.domain.music.stockitem.MusicProductStockItem;
@@ -44,6 +45,7 @@ public class StockService {
             MusicProduct product,
             Condition mediaCondition,
             Condition sleeveCondition,
+            ItemType itemType,
             BigDecimal price,
             int quantity) {
 
@@ -53,10 +55,11 @@ public class StockService {
 
         Optional<MusicProductStockItem> existing =
                 musicProductStockRepository
-                        .findByMusicProduct_IdAndMediaConditionAndSleeveConditionAndPrice(
+                        .findByMusicProduct_IdAndMediaConditionAndSleeveConditionAndItemTypeAndPrice(
                                 product.getId(),
                                 mediaCondition,
                                 sleeveCondition,
+                                itemType,
                                 price
                         );
         if (existing.isPresent()) {
@@ -72,6 +75,7 @@ public class StockService {
             item.setMusicProduct(product);
             item.setMediaCondition(mediaCondition);
             item.setSleeveCondition(sleeveCondition);
+            item.setItemType(itemType);
             item.setQuantity(quantity);
             item.setPrice(price);
 
@@ -94,6 +98,7 @@ public class StockService {
                     product,
                     item.mediaCondition(),
                     item.sleeveCondition(),
+                    item.itemType(),
                     item.price(),
                     item.quantity()
             );
@@ -226,15 +231,30 @@ public class StockService {
         return musicProductStockRepository
                 .findByMusicProduct_Id(musicProductId)
                 .stream()
-                .map(item -> new MusicStockResponse(
-                        item.getId(),
-                        item.getMediaCondition(),
-                        item.getSleeveCondition(),
-                        item.getPrice(),
-                        item.getQuantity(),
-                        item.getReservedQuantity(),
-                        item.getAvailableQuantity()
-                ))
+                .map(this::toResponse)
                 .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<MusicStockResponse> getAllAvailableStock() {
+
+        return musicProductStockRepository.findAllAvailable()
+                .stream()
+                .map(this::toResponse)
+                .toList();
+    }
+
+    // HELPER METHODS
+
+    private MusicStockResponse toResponse(MusicProductStockItem stockItem) {
+        return new MusicStockResponse(
+                stockItem.getId(),
+                stockItem.getMediaCondition(),
+                stockItem.getSleeveCondition(),
+                stockItem.getPrice(),
+                stockItem.getQuantity(),
+                stockItem.getReservedQuantity(),
+                stockItem.getAvailableQuantity()
+        );
     }
 }
