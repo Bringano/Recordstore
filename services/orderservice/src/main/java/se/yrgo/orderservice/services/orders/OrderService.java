@@ -17,6 +17,7 @@ import se.yrgo.orderservice.client.StockInfo;
 import se.yrgo.orderservice.client.exceptions.ProductNotFoundException;
 import se.yrgo.orderservice.domain.orders.Order;
 import se.yrgo.orderservice.domain.orders.OrderLine;
+import se.yrgo.orderservice.domain.orders.OrderStatus;
 import se.yrgo.orderservice.domain.orders.dto.OrderDto;
 import se.yrgo.orderservice.mapping.OrderMapper;
 import se.yrgo.orderservice.repository.OrderRepository;
@@ -64,14 +65,21 @@ public class OrderService {
                 ReservationInfo reservation = productClient.reserve(stock.stockItemId(), line.quantity());
                 reserved.add(reservation.reservationId());
 
-                order.addLine(new OrderLine(
+                OrderLine orderLine = new OrderLine(
                         product.id(),
                         stock.stockItemId(),
                         reservation.reservationId(),
                         reservation.expiresAt(),
                         product.displayName(),
                         line.quantity(),
-                        stock.price()));
+                        stock.price());
+                orderLine.describeProduct(
+                        product.articleNumber(),
+                        product.albumTitle(),
+                        product.artists(),
+                        product.coverImageUrl());
+                orderLine.describeCondition(stock.mediaCondition(), stock.sleeveCondition());
+                order.addLine(orderLine);
             }
             return mapper.toDto(orderRepository.saveAndFlush(order));
         } catch (RuntimeException e) {
@@ -104,6 +112,19 @@ public class OrderService {
         order.cancel();
         order.getLines().forEach(l -> cancelQuietly(l.getReservationId()));
         return mapper.toDto(orderRepository.save(order));
+    }
+
+    @Transactional
+    public int cancelExpired() {
+        LocalDateTime now = LocalDateTime.now(ZoneId.systemDefault());
+        List<Order> expired = orderRepository
+                .findDistinctByStatusAndLinesReservationExpiresAtBefore(OrderStatus.CREATED, now);
+        for (Order order : expired) {
+            order.cancel();
+            order.getLines().forEach(l -> cancelQuietly(l.getReservationId()));
+        }
+        orderRepository.saveAll(expired);
+        return expired.size();
     }
 
     private void cancelQuietly(Long reservationId) {

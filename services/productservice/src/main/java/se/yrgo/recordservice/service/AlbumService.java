@@ -8,7 +8,6 @@ import se.yrgo.recordservice.domain.music.albums.Genre;
 import se.yrgo.recordservice.domain.music.artists.Artist;
 import se.yrgo.recordservice.dto.album.AlbumResponse;
 import se.yrgo.recordservice.dto.album.CreateAlbumRequest;
-import se.yrgo.recordservice.integration.discogs.DiscogsClient;
 import se.yrgo.recordservice.integration.discogs.dto.DiscogsArtistDto;
 import se.yrgo.recordservice.integration.discogs.dto.DiscogsReleaseDto;
 import se.yrgo.recordservice.repository.AlbumRepository;

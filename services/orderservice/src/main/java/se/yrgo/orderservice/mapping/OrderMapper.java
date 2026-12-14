@@ -1,5 +1,9 @@
 package se.yrgo.orderservice.mapping;
 
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.ReportingPolicy;
@@ -32,4 +36,8 @@ public interface OrderMapper {
     OrderDto toDto(Order order);
 
     OrderLineDto toDto(OrderLine line);
+
+    default Instant toInstant(LocalDateTime time) {
+        return time == null ? null : time.atZone(ZoneId.systemDefault()).toInstant();
+    }
 }
