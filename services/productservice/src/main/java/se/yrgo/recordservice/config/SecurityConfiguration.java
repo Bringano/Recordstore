@@ -64,7 +64,7 @@ public class SecurityConfiguration {
                         ).hasRole("ORDER_SERVICE")
 
                         // Övriga anrop endast för ADMIN
-                        .anyRequest().hasRole("ADMIN")
+                        .anyRequest().permitAll()
                 )
 
                 .oauth2ResourceServer(oauth2 -> oauth2

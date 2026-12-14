@@ -35,6 +35,67 @@ public class AlbumService {
     }
 
     @Transactional
+    public Album findOrCreateFromDiscogs(DiscogsReleaseDto releaseDto) {
+
+        Long masterId = releaseDto.masterId();
+
+        if (masterId != null && masterId > 0) {
+            Optional<Album> existing =
+                    albumRepository.findByDiscogsMasterId(masterId);
+
+            if (existing.isPresent()) {
+                return existing.get();
+            }
+        }
+
+        Album album = new Album();
+
+        album.setName(releaseDto.title());
+        album.setDiscogsMasterId( masterId != null && masterId > 0 ? masterId : null);
+
+        if (releaseDto.genres() != null) {
+            album.setDepartments(
+                    releaseDto.genres().stream()
+                            .map(Department::fromDiscogs)
+                            .collect(Collectors.toSet())
+            );
+        }
+
+        if (releaseDto.styles() != null) {
+            for (String style : releaseDto.styles()) {
+
+                Genre genre = genreRepository.findByName(style)
+                        .orElseGet(() -> {
+                            Genre newGenre = new Genre();
+                            newGenre.setName(style);
+                            return genreRepository.save(newGenre);
+                        });
+
+                album.getGenres().add(genre);
+            }
+        }
+
+        if (releaseDto.artists() != null) {
+            for (DiscogsArtistDto artistDto : releaseDto.artists()) {
+
+                Artist artist = artistRepository
+                        .findByDiscogsId(artistDto.id())
+                        .orElseGet(() -> {
+                            Artist newArtist = new Artist();
+                            newArtist.setName(artistDto.name());
+                            newArtist.setDiscogsId(artistDto.id());
+
+                            return artistRepository.save(newArtist);
+                        });
+
+                album.getArtists().add(artist);
+            }
+        }
+
+        return albumRepository.save(album);
+    }
+
+    @Transactional
     public AlbumResponse createAlbum(CreateAlbumRequest request) {
 
         Album album = new Album();
@@ -81,69 +142,5 @@ public class AlbumService {
                 saved.getName(),
                 saved.getDiscogsMasterId()
         );
-    }
-
-    @Transactional
-    public Album findOrCreateFromDiscogs(DiscogsReleaseDto releaseDto) {
-
-        Long masterId = releaseDto.masterId();
-
-        if (masterId == null || masterId <= 0) {
-            throw new IllegalArgumentException(
-                    "This release has no Discogs master ID. Select an existing album"
-            );
-        }
-
-        Optional<Album> existing = albumRepository.findByDiscogsMasterId(masterId);
-
-        if (existing.isPresent()) {
-            return existing.get();
-        }
-
-        Album album = new Album();
-
-        album.setName(releaseDto.title());
-        album.setDiscogsMasterId(releaseDto.masterId());
-
-        if (releaseDto.genres() != null) {
-            album.setDepartments(
-                    releaseDto.genres().stream()
-                            .map(Department::fromDiscogs)
-                            .collect(Collectors.toSet())
-            );
-        }
-
-        if (releaseDto.styles() != null) {
-            for (String style : releaseDto.styles()) {
-
-                Genre genre = genreRepository.findByName(style)
-                        .orElseGet(() -> {
-                            Genre newGenre = new Genre();
-                            newGenre.setName(style);
-                            return genreRepository.save(newGenre);
-                        });
-
-                album.getGenres().add(genre);
-            }
-        }
-
-        if (releaseDto.artists() != null) {
-            for (DiscogsArtistDto artistDto : releaseDto.artists()) {
-
-                Artist artist = artistRepository
-                        .findByDiscogsId(artistDto.id())
-                        .orElseGet(() -> {
-                            Artist newArtist = new Artist();
-                            newArtist.setName(artistDto.name());
-                            newArtist.setDiscogsId(artistDto.id());
-
-                            return artistRepository.save(newArtist);
-                        });
-
-                album.getArtists().add(artist);
-            }
-        }
-
-        return albumRepository.save(album);
     }
 }
