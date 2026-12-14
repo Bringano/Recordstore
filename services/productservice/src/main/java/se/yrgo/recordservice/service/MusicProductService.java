@@ -1,7 +1,9 @@
 package se.yrgo.recordservice.service;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 import se.yrgo.recordservice.domain.music.RecordLabel;
 import se.yrgo.recordservice.domain.music.albums.Album;
 import se.yrgo.recordservice.domain.music.albums.Department;
@@ -53,13 +55,11 @@ public class MusicProductService {
 
 
         if (musicProductRepository.existsByDiscogsReleaseId(request.discogsReleaseId())) {
-            throw new IllegalArgumentException(
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
                     "This release already exists"
             );
         }
-
-        System.out.println("Discogs ID: " + request.discogsReleaseId());
-        System.out.println("Album ID: " + request.albumId());
 
         DiscogsReleaseDto releaseDto = discogsClient.getRelease(request.discogsReleaseId());
 
@@ -144,7 +144,8 @@ public class MusicProductService {
         MusicProduct product = musicProductRepository
                 .findById(id)
                 .orElseThrow(() ->
-                        new IllegalArgumentException(
+                        new ResponseStatusException(
+                                HttpStatus.NOT_FOUND,
                                 "Music product not found"
                         ));
 

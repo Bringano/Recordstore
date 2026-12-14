@@ -1,7 +1,9 @@
 package se.yrgo.recordservice.service;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 import se.yrgo.recordservice.domain.stockitem.ItemType;
 import se.yrgo.recordservice.domain.stockitem.StockItem;
 import se.yrgo.recordservice.domain.music.product.MusicProduct;
@@ -56,15 +58,18 @@ public class StockService {
         }
 
         if (request.price() == null || request.price().signum() <= 0) {
-            throw new IllegalArgumentException("price greater than zero");
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Price must be greater than zero"
+            );
         }
 
         Condition mediaCondition = request.itemType() == ItemType.NEW
-                ? Condition.MINT
+                ? Condition.NEW
                 : request.mediaCondition();
 
         Condition sleeveCondition = request.itemType() == ItemType.NEW
-                ? Condition.MINT
+                ? Condition.NEW
                 : request.sleeveCondition();
 
         if (mediaCondition == null || sleeveCondition == null) {
