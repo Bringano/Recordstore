@@ -12,12 +12,13 @@ export default function Header() {
 
     return (
         <header className="border-b-[1.5px] border-ink">
-            <div className="mx-auto flex h-[72px] max-w-[1280px] items-center justify-between px-10">
+            <div className="mx-auto flex min-h-[72px] max-w-[1280px] flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-3 sm:px-10">
                 <Link to="/" className="font-display text-[32px] font-extrabold uppercase">
                     Skivhugget
                 </Link>
-                <nav className="flex items-center gap-8 font-display text-lg font-bold uppercase">
+                <nav aria-label="Huvudmeny" className="flex flex-wrap items-center gap-x-4 gap-y-2 font-display text-lg font-bold uppercase sm:gap-x-8">
                     <NavLink to="/skivor" className={navClass}>Skivor</NavLink>
+                    <NavLink to="/kampanjer" className={navClass}>Kampanjer</NavLink>
                     <NavLink to="/varukorg" className={navClass}>Varukorg ({totalCount})</NavLink>
                     {isAuthenticated ? (
                         <>
