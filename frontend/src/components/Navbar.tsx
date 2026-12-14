@@ -11,14 +11,14 @@ function Navbar() {
     <nav className="flex items-center justify-between border-b px-6 py-4">
       <Link to="/" className="text-lg font-bold">Record Store</Link>
       <div className="flex items-center gap-4">
-        <Link to="/cart">Varukorg ({totalCount})</Link>
+        <Link to="/varukorg">Varukorg ({totalCount})</Link>
         {isAuthenticated ? (
           <>
-            <Link to="/profile">Min profil</Link>
+            <Link to="/profil">Min profil</Link>
             <Button variant="outline" onClick={logout}>Logga ut</Button>
           </>
         ) : (
-          <Link to="/login">Logga in</Link>
+          <Link to="/logga-in">Logga in</Link>
         )}
       </div>
     </nav>

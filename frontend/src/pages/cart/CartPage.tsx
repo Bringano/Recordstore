@@ -25,7 +25,7 @@ export default function CartPage() {
         ))}
       </ul>
       <p className="font-bold">Summa: {totalPrice} kr</p>
-      <Link to="/checkout">Till kassan</Link>
+      <Link to="/kassa">Till kassan</Link>
     </div>
   )
 }

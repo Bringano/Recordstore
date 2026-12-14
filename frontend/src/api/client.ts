@@ -34,7 +34,7 @@ export async function apiFetch<T>(url: string, options: RequestInit = {}): Promi
 
   if (response.status === 401 && token) {
     localStorage.removeItem("token")
-    window.location.href = "/login"
+    window.location.href = "/logga-in"
   }
 
   if (!response.ok) {
