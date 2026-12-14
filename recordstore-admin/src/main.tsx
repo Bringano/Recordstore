@@ -1,10 +1,11 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { createRoot } from 'react-dom/client'
-import { ArrowDownToLine, ArrowRight, ArrowUpRight, Disc3, ExternalLink, LockKeyhole, LogIn, LogOut, PackageSearch, Search } from 'lucide-react'
-import { ApiError, createProduct, describeError, getProduct, getStock, type Product, type Stock } from './api'
-import { discogsId, positiveId } from './ids'
+import { ArrowDownToLine, ArrowUpRight, Disc3, LockKeyhole, LogIn, LogOut, PackageSearch, Search } from 'lucide-react'
+import { ApiError, describeError, getProduct, getStock, type Product, type Stock } from './api'
+import { positiveId } from './ids'
 import { LoginDialog, type Session } from './LoginDialog'
 import { ProductDetails, StockTable } from './ProductDetails'
+import { StockRegistrationWizard } from './StockRegistrationWizard'
 import './styles.css'
 
 type View = 'import' | 'stock'
@@ -25,7 +26,7 @@ function App() {
 
   function endSession(expired = false) {
     setSession(null)
-    setWorkspaceKey((key) => key + 1)
+    if (!expired) setWorkspaceKey((key) => key + 1)
     setNotice(expired ? 'Sessionen har gått ut. Logga in igen.' : '')
   }
 
@@ -53,7 +54,7 @@ function App() {
         </section>
 
         <nav className="navigation" aria-label="Katalog och lager">
-          <a href="#registrera" aria-current={view === 'import' ? 'page' : undefined}><ArrowDownToLine size={17} />Registrera utgåva</a>
+          <a href="#registrera" aria-current={view === 'import' ? 'page' : undefined}><ArrowDownToLine size={17} />Registrera skivor</a>
           <a href="#produkt-lager" aria-current={view === 'stock' ? 'page' : undefined}><PackageSearch size={18} />Produkt &amp; lager</a>
         </nav>
 
@@ -75,47 +76,18 @@ function App() {
 }
 
 function Workspace({ view, token, onLogin, onExpire }: { view: View; token?: string; onLogin: () => void; onExpire: () => void }) {
-  const [release, setRelease] = useState('')
   const [productId, setProductId] = useState('')
-  const [created, setCreated] = useState<Product | null>(null)
   const [product, setProduct] = useState<Product | null>(null)
   const [stock, setStock] = useState<Stock[] | null>(null)
-  const [importError, setImportError] = useState('')
   const [lookupError, setLookupError] = useState('')
-  const [importing, setImporting] = useState(false)
   const [lookingUp, setLookingUp] = useState(false)
-  const importingView = view === 'import'
 
-  function showError(error: unknown, action: 'import' | 'product' | 'stock') {
+  function showError(error: unknown, action: 'product' | 'stock') {
     if (error instanceof ApiError && error.status === 401) {
       onExpire()
       return
     }
-    const setError = action === 'import' ? setImportError : setLookupError
-    setError(describeError(error, action))
-  }
-
-  async function register(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (!token) return onLogin()
-    if (importing) return
-    setImportError('')
-    const id = discogsId(release)
-    if (!id) {
-      setImportError('Ange ett giltigt Discogs Release ID eller en länk till en Discogs-utgåva.')
-      return
-    }
-    setImporting(true)
-    setCreated(null)
-    try {
-      const result = await createProduct(id, token)
-      setCreated(result)
-      setRelease('')
-    } catch (error) {
-      showError(error, 'import')
-    } finally {
-      setImporting(false)
-    }
+    setLookupError(describeError(error, action))
   }
 
   async function lookup(event: FormEvent<HTMLFormElement>) {
@@ -147,57 +119,42 @@ function Workspace({ view, token, onLogin, onExpire }: { view: View; token?: str
 
   return (
     <>
-      <div className="workspace">
-        <section className="form-panel" aria-labelledby="form-heading">
-          <span className="section-icon">{importingView ? <ArrowDownToLine size={22} /> : <PackageSearch size={22} />}</span>
-          <h2 id="form-heading">{importingView ? 'Registrera utgåva' : 'Produkt & lager'}</h2>
-          <p className="muted">{importingView ? 'Hämta en utgåva från Discogs och lägg till den i butikens katalog.' : 'Slå upp en produkt och se butikens aktuella lagersaldo.'}</p>
-          {importingView ? (
-            <form key="import" onSubmit={register}>
-              <label htmlFor="release">Discogs Release ID eller URL</label>
-              <input id="release" autoComplete="off" placeholder="t.ex. 249504 eller https://www.discogs.com/release/249504" value={release} onChange={(event) => setRelease(event.target.value)} aria-invalid={Boolean(importError)} />
-              <div className="form-actions"><button className="primary" disabled={importing}>{importing ? 'Registrerar…' : 'Registrera utgåva'}<ArrowRight size={19} /></button></div>
-              {importError && <p role="alert" className="error">{importError}</p>}
-            </form>
-          ) : (
-            <form key="stock" onSubmit={lookup}>
+      <div className="workspace registration-layout" hidden={view !== 'import'}>
+        <StockRegistrationWizard token={token} onLogin={onLogin} onExpire={onExpire} onStock={(id) => {
+          setProductId(String(id))
+          setProduct(null)
+          setStock(null)
+          setLookupError('')
+          window.location.hash = 'produkt-lager'
+        }} />
+        <aside className="help-panel">
+          <h2>Välj rätt version</h2>
+          <p className="muted">Kontrollera format, utgivningsår och utgåvans Discogs-ID innan du registrerar exemplaren. Om utgåvan redan finns används butikens befintliga produkt.</p>
+        </aside>
+      </div>
+      {view === 'stock' && <>
+        <div className="workspace">
+          <section className="form-panel" aria-labelledby="stock-form-heading">
+            <span className="section-icon"><PackageSearch size={22} /></span>
+            <h2 id="stock-form-heading">Produkt &amp; lager</h2>
+            <p className="muted">Slå upp en produkt och se butikens aktuella lagersaldo.</p>
+            <form onSubmit={lookup}>
               <label htmlFor="product">Produkt-ID</label>
               <input id="product" inputMode="numeric" autoComplete="off" placeholder="t.ex. 42" value={productId} onChange={(event) => setProductId(event.target.value)} />
               <div className="form-actions"><button className="primary" disabled={lookingUp}>{lookingUp ? 'Hämtar…' : 'Hämta produkt & lager'}<Search size={18} /></button></div>
               {lookupError && <p role="alert" className="error">{lookupError}</p>}
             </form>
-          )}
-          {!token && <p className="access"><LockKeyhole size={14} /> Administratörsinloggning krävs.</p>}
-        </section>
-
-        <aside className="help-panel">
-          <h2>{importingView ? 'Hitta rätt utgåva' : 'Hitta produkt-ID:t'}</h2>
-          {importingView ? (
-            <>
-              <ol>
-                <li><span>1</span><p>Öppna den specifika utgåvan på Discogs.</p></li>
-                <li><span>2</span><p>Kopiera länken eller siffrorna efter <code>/release/</code>.</p></li>
-              </ol>
-              <a href="https://www.discogs.com/" target="_blank" rel="noreferrer">Öppna Discogs <ExternalLink size={15} /></a>
-            </>
-          ) : <p className="muted">Produkt-ID visas när du har registrerat en utgåva i katalogen.</p>}
-        </aside>
-      </div>
-      <div aria-live="polite">
-        {importingView && created && (
-          <section className="results">
-            <ProductDetails product={created} created />
-            <button className="result-link" type="button" disabled={lookingUp} onClick={() => {
-              setProductId(String(created.id))
-              setProduct(null)
-              setStock(null)
-              setLookupError('')
-              window.location.hash = 'produkt-lager'
-            }}>Slå upp lagersaldo <ArrowRight size={16} /></button>
+            {!token && <p className="access"><LockKeyhole size={14} /> Administratörsinloggning krävs.</p>}
           </section>
-        )}
-        {!importingView && product && <section className="results"><ProductDetails product={product} created={false} />{stock && <StockTable rows={stock} />}</section>}
-      </div>
+          <aside className="help-panel">
+            <h2>Hitta produkt-ID:t</h2>
+            <p className="muted">Produkt-ID visas när du har lagt till skivor i lagret.</p>
+          </aside>
+        </div>
+        <div aria-live="polite">
+          {product && <section className="results"><ProductDetails product={product} created={false} />{stock && <StockTable rows={stock} />}</section>}
+        </div>
+      </>}
     </>
   )
 }

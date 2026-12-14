@@ -1,10 +1,29 @@
+import { useState } from 'react'
 import { Disc3, ExternalLink } from 'lucide-react'
 import type { Product, Stock } from './api'
 
 export function ProductDetails({ product, created }: { product: Product; created: boolean }) {
+  const [failedCover, setFailedCover] = useState<string | null>(null)
+  const cover = product.coverImageUrl
+  const metadata = [
+    ['Artikelnummer', product.articleNumber],
+    ['Album-ID', product.albumId],
+    ['Discogs Master ID', product.discogsMasterId],
+    ['Utgivningsår', product.releaseYear],
+    ['Avdelningar', product.departments?.join(', ')],
+    ['Genrer', product.genres?.join(', ')],
+    ['Skivbolag', product.recordLabels?.join(', ')],
+    ['Pressning', product.pressing],
+    ['Förpackningsegenskap', product.packagingProperty?.toLowerCase().replaceAll('_', ' ')],
+  ]
+
   return (
     <article className="product-card">
-      <div className="product-art" aria-hidden="true"><Disc3 size={62} strokeWidth={1} /></div>
+      <div className="product-art" aria-hidden="true">
+        {cover?.startsWith('https://') && cover !== failedCover
+          ? <img src={cover} alt="" onError={() => setFailedCover(cover)} referrerPolicy="no-referrer" />
+          : <Disc3 size={62} strokeWidth={1} />}
+      </div>
       <div className="product-details">
         <p className="eyebrow">{created ? 'Registrerad utgåva' : 'Produktinformation'}</p>
         <h3>{product.albumTitle}</h3>
@@ -13,7 +32,13 @@ export function ProductDetails({ product, created }: { product: Product; created
           <div><dt>Produkt-ID</dt><dd>{product.id}</dd></div>
           <div><dt>Discogs Release ID</dt><dd><a href={'https://www.discogs.com/release/' + product.discogsReleaseId} target="_blank" rel="noreferrer">{product.discogsReleaseId} <ExternalLink size={13} /></a></dd></div>
           <div><dt>Förpackning</dt><dd>{product.packaging?.toLowerCase().replaceAll('_', ' ') ?? 'Ej angiven'}</dd></div>
+          {metadata.map(([label, value]) => value ? <div key={label}><dt>{label}</dt><dd>{value}</dd></div> : null)}
         </dl>
+        {product.albumInfo && <p className="muted">{product.albumInfo}</p>}
+        {product.tracklist?.length > 0 && <details className="product-tracklist">
+          <summary>Låtlista</summary>
+          <ul>{product.tracklist.map((track, index) => <li key={index}>{[track.position, track.title, track.duration].filter(Boolean).join(' · ')}</li>)}</ul>
+        </details>}
       </div>
     </article>
   )

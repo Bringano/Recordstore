@@ -1,10 +1,21 @@
 export interface Product {
   id: number
+  articleNumber: string
   albumId: number
   albumTitle: string
   artists: string[]
   discogsReleaseId: number
   packaging: string | null
+  packagingProperty: string | null
+  pressing: string | null
+  releaseYear: number | null
+  coverImageUrl: string | null
+  discogsMasterId: number | null
+  albumInfo: string | null
+  departments: string[]
+  genres: string[]
+  recordLabels: string[]
+  tracklist: { position: string; title: string; duration: string | null; type: string | null }[]
 }
 
 export interface Stock {
@@ -23,7 +34,7 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(path: string, method: 'GET' | 'POST', token?: string, body?: object): Promise<T> {
+async function fetchApi(path: string, method: 'GET' | 'POST', token?: string, body?: object): Promise<Response> {
   const headers = new Headers({ Accept: 'application/json' })
   if (token) headers.set('Authorization', 'Bearer ' + token)
   if (body) headers.set('Content-Type', 'application/json')
@@ -34,14 +45,18 @@ async function request<T>(path: string, method: 'GET' | 'POST', token?: string, 
   } catch {
     throw new ApiError(0, '')
   }
+  if (response.ok) return response
 
   const data = await response.json().catch(() => null)
-  if (response.status === 500 && data === null) throw new ApiError(502, '')
-  if (!response.ok || data === null) {
-    const message = [data?.message, data?.detail, data?.error]
-      .filter((value) => typeof value === 'string').join(' ')
-    throw new ApiError(response.status, message)
-  }
+  const message = [data?.message, data?.detail, data?.error]
+    .filter((value) => typeof value === 'string').join(' ')
+  throw new ApiError(response.status === 500 && data === null ? 502 : response.status, message)
+}
+
+async function request<T>(path: string, method: 'GET' | 'POST', token?: string, body?: object): Promise<T> {
+  const response = await fetchApi(path, method, token, body)
+  const data = await response.json().catch(() => null)
+  if (data === null) throw new ApiError(response.status, '')
   return data as T
 }
 
@@ -51,9 +66,78 @@ export function login(email: string, password: string) {
 
 const productsPath = '/api/music-products'
 
-export function createProduct(releaseId: number, token: string) {
-  // Field name from CreateMusicProductRequest in Product Service.
-  return request<Product>(productsPath, 'POST', token, { discogsReleasId: releaseId })
+const releasesPath = '/api/discogs/releases'
+
+export interface ReleaseSummary {
+  id: number
+  title: string
+  year: number | null
+  country: string | null
+  thumb: string | null
+  format: string[] | null
+  label: string[] | null
+  catno: string | null
+}
+
+export interface Release {
+  id: number
+  title: string
+  year: number | null
+  artists: { name: string }[] | null
+  formats: { name: string; descriptions: string[] | null }[] | null
+  images: { type: string; uri: string }[] | null
+}
+
+export interface ReleaseQuery {
+  artist: string
+  album: string
+  format: string
+}
+
+export interface ReleaseSearch {
+  results: ReleaseSummary[]
+  pagination: { page: number; pages: number }
+}
+
+export function searchReleases(query: ReleaseQuery, page: number, token: string) {
+  const params = new URLSearchParams({ page: String(page) })
+  if (query.artist.trim()) params.set('artist', query.artist.trim())
+  if (query.album.trim()) params.set('album', query.album.trim())
+  if (query.format) params.set('format', query.format)
+  return request<ReleaseSearch>(releasesPath + '?' + params, 'GET', token)
+}
+
+export function getRelease(id: number, token: string) {
+  return request<Release>(releasesPath + '/' + id, 'GET', token)
+}
+
+export async function findProductByRelease(id: number, token: string) {
+  const products = await request<Product[]>(productsPath, 'GET', token)
+  return products.find(product => product.discogsReleaseId === id) ?? null
+}
+
+export interface ProductInput {
+  discogsReleaseId: number
+  albumId: number | null
+  packaging: string | null
+  packagingProperty: string | null
+  pressing: string | null
+}
+
+export function createProduct(product: ProductInput, token: string) {
+  return request<Product>(productsPath, 'POST', token, product)
+}
+
+export interface StockInput {
+  itemType: 'NEW' | 'SECOND_HAND'
+  quantity: number
+  mediaCondition: string | null
+  sleeveCondition: string | null
+  price: number
+}
+
+export async function registerMusicStock(id: number, stock: StockInput, token: string): Promise<void> {
+  await fetchApi(productsPath + '/' + id + '/stock', 'POST', token, stock)
 }
 
 export function getProduct(id: number, token: string) {

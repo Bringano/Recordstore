@@ -1,0 +1,46 @@
+import { useState } from 'react'
+import { conditions, packagingOptions, packagingProperties } from './stockOptions'
+
+function Options({ values }: { values: string[][] }) {
+  return <>{values.map(([value, name]) => <option key={value} value={value}>{name}</option>)}</>
+}
+
+export function StockRegistrationFields({ existing }: { existing: boolean }) {
+  const [isNew, setIsNew] = useState(true)
+
+  return (
+    <>
+      {!existing && <fieldset className="registration-fields">
+        <legend>Utgåva</legend>
+        <label>Förpackning
+          <select name="packaging"><option value="">Ej angiven</option><Options values={packagingOptions} /></select>
+        </label>
+        <label>Egenskap
+          <select name="packagingProperty"><option value="">Ej angiven</option><Options values={packagingProperties} /></select>
+        </label>
+        <label>Pressning<input name="pressing" maxLength={255} placeholder="Valfritt" /></label>
+        <label>Befintligt album-ID<input name="albumId" type="number" min="1" step="1" max={Number.MAX_SAFE_INTEGER} placeholder="Valfritt" /></label>
+      </fieldset>}
+      <fieldset className="registration-fields">
+        <legend>Lageruppgifter</legend>
+        <label>Vara
+          <select name="itemType" value={isNew ? 'NEW' : 'SECOND_HAND'} onChange={event => setIsNew(event.target.value === 'NEW')}>
+            <option value="NEW">Ny</option><option value="SECOND_HAND">Second hand</option>
+          </select>
+        </label>
+        <label>Antal exemplar<input name="quantity" type="number" min="1" max="2147483647" step="1" defaultValue="1" required /></label>
+        <label>Skivans skick
+          <select key={'media-' + isNew} name="mediaCondition" disabled={isNew} defaultValue={isNew ? 'NEW' : ''} required>
+            {isNew ? <option value="NEW">New (ny)</option> : <><option value="">Välj skick</option><Options values={conditions} /></>}
+          </select>
+        </label>
+        <label>Omslagets skick
+          <select key={'sleeve-' + isNew} name="sleeveCondition" disabled={isNew} defaultValue={isNew ? 'NEW' : ''} required>
+            {isNew ? <option value="NEW">New (ny)</option> : <><option value="">Välj skick</option><Options values={conditions} /></>}
+          </select>
+        </label>
+        <label>Försäljningspris per exemplar<input name="price" type="number" min="0.01" max="9999999999.99" step="0.01" required /></label>
+      </fieldset>
+    </>
+  )
+}
