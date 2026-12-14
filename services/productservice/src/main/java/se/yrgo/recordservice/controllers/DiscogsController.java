@@ -27,6 +27,8 @@ public class DiscogsController {
             @RequestParam(required = false) String artist,
             @RequestParam(required = false) String album,
             @RequestParam(required = false) String format,
+            @RequestParam(required = false) String country,
+            @RequestParam(required = false) Integer year,
             @RequestParam(defaultValue = "1") int page) {
 
         if ((artist == null || artist.isBlank())
@@ -45,7 +47,7 @@ public class DiscogsController {
         }
 
         return discogsClient.searchReleases(
-                artist, album, format, page
+                artist, album, format, country, year, page
         );
     }
 }
