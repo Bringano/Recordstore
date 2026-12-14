@@ -6,7 +6,7 @@ export default function Layout() {
     return (
         <div className="flex min-h-screen flex-col">
             <Header />
-            <main className="mx-auto w-full max-w-[1280px] flex-1 px-10 py-10">
+            <main className="flex-1">
                 <Outlet />
             </main>
             <Footer />
