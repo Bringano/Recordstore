@@ -1,14 +1,57 @@
+import { useId, type ReactNode } from "react"
 import { Link } from "react-router"
 import { artistNames, formatPrice, primaryButton, tag } from "@/pages/cart/shared"
+import { offerLabel, recordsInCampaign } from "./campaignPresentation"
 import { CatalogCarousel } from "./CatalogCarousel"
 import { RecordCard, RecordSleeve } from "./RecordCard"
 import { ShopFeedback } from "./ShopFeedback"
-import { getCatalog, type ShopRecord } from "./shopApi"
+import { getCampaigns, getCatalog, type ShopRecord } from "./shopApi"
 import { catalogLabel, eyebrow, mediaLabel, shopHeading, shopWidth } from "./shopPresentation"
 import { stockPrice } from "./stockPrice"
 import { useRecordPrice, useShopData } from "./useShopData"
 
 const heroColors = ["bg-peach", "bg-mustard", "bg-olive", "bg-terracotta"]
+
+function shuffled<T>(items: readonly T[]): T[] {
+    const result = [...items]
+    for (let index = result.length - 1; index > 0; index--) {
+        const other = Math.floor(Math.random() * (index + 1))
+        const item = result[index]
+        result[index] = result[other]
+        result[other] = item
+    }
+    return result
+}
+
+async function getHomeCatalog(signal: AbortSignal) {
+    return shuffled(await getCatalog(signal))
+}
+
+async function getHomeCampaigns(signal: AbortSignal) {
+    const campaigns = shuffled(await getCampaigns(signal))
+    return campaigns.map(campaign => ({ ...campaign, products: shuffled(campaign.products) }))
+}
+
+function CatalogPreview({ title, label, to, slides }: {
+    title: string
+    label: string
+    to: string
+    slides: ReactNode[]
+}) {
+    const headingId = useId()
+
+    return (
+        <section className={`${shopWidth} py-12 sm:py-16`} aria-labelledby={headingId}>
+            <div className="mb-8 text-center">
+                <h2 id={headingId} className={`${shopHeading} break-words`}>{title}</h2>
+                <Link to={to} className={`${primaryButton} mx-auto mt-5 w-fit`}>Se alla</Link>
+            </div>
+            {slides.length > 0
+                ? <CatalogCarousel label={label} slides={slides} />
+                : <ShopFeedback>Inga skivor visas för den här kampanjen just nu.</ShopFeedback>}
+        </section>
+    )
+}
 
 function FeaturedRecord({ record }: { record: ShopRecord }) {
     const price = useRecordPrice(record.id)
@@ -34,9 +77,11 @@ function FeaturedRecord({ record }: { record: ShopRecord }) {
 }
 
 export default function HomePage() {
-    const { data: records, loading, error, retry } = useShopData(getCatalog)
+    const { data: records, loading, error, retry } = useShopData(getHomeCatalog)
+    const campaigns = useShopData(getHomeCampaigns)
     const featured = records?.slice(0, 4) ?? []
-    const highlights = records?.slice(4, 12) ?? []
+    const highlights = [...(records?.slice(4, 12) ?? []), ...featured].slice(0, 8)
+    const byId = new Map(records?.map(record => [record.id, record]))
 
     return (
         <>
@@ -68,16 +113,28 @@ export default function HomePage() {
             )}
 
             {records && records.length > 0 && (
-                <section className={`${shopWidth} py-12 sm:py-16`} aria-labelledby="home-catalog-heading">
-                    <div className="mb-8 text-center">
-                        <h2 id="home-catalog-heading" className={shopHeading}>Ur katalogen</h2>
-                        <Link to="/skivor" className={`${primaryButton} mx-auto mt-5 w-fit`}>Se alla</Link>
-                    </div>
-                    <CatalogCarousel
-                        label="Skivor i katalogen"
-                        slides={(highlights.length ? highlights : featured).map(record => <RecordCard key={record.id} record={record} />)}
-                    />
-                </section>
+                <CatalogPreview
+                    title="Ur katalogen"
+                    label="Skivor i katalogen"
+                    to="/skivor"
+                    slides={highlights.map(record => <RecordCard key={record.id} record={record} />)}
+                />
+            )}
+            {records && campaigns.data?.map(campaign => (
+                <CatalogPreview
+                    key={campaign.id}
+                    title={campaign.name}
+                    label={`Skivor i ${campaign.name}`}
+                    to={`/kampanjer?${new URLSearchParams({ kampanj: String(campaign.id) })}`}
+                    slides={recordsInCampaign(campaign, byId).map(({ record, offer }) => (
+                        <RecordCard key={record.id} record={record} campaignId={campaign.id} offer={offerLabel(offer)} />
+                    ))}
+                />
+            ))}
+            {campaigns.error && (
+                <div className={`${shopWidth} pb-12`}>
+                    <ShopFeedback retry={campaigns.retry}>Kampanjerna kunde inte hämtas.</ShopFeedback>
+                </div>
             )}
         </>
     )

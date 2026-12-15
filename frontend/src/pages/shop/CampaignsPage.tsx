@@ -1,8 +1,9 @@
 import { Link, useSearchParams } from "react-router"
-import { formatPrice, outlineButton, tag } from "@/pages/cart/shared"
+import { outlineButton, tag } from "@/pages/cart/shared"
+import { offerLabel, recordsInCampaign } from "./campaignPresentation"
 import { RecordCard } from "./RecordCard"
 import { ShopFeedback } from "./ShopFeedback"
-import { getCampaigns, getCatalog, type CampaignRecord } from "./shopApi"
+import { getCampaigns, getCatalog } from "./shopApi"
 import { eyebrow, recordGrid, shopHeading, shopWidth } from "./shopPresentation"
 import { useShopData } from "./useShopData"
 
@@ -12,12 +13,6 @@ function displayDate(isoDate: string) {
     return campaignDate.format(new Date(isoDate))
 }
 
-function offerLabel(offer: CampaignRecord) {
-    if (offer.discountType === "FIXED_PRICE") return `Fast pris ${formatPrice(offer.discountValue)}`
-    if (offer.discountValue <= 0) return undefined
-    return offer.discountType === "PERCENTAGE" ? `−${offer.discountValue} %` : `−${formatPrice(offer.discountValue)}`
-}
-
 export default function CampaignsPage() {
     const [params] = useSearchParams()
     const { data, error, loading, retry } = useShopData(getCampaigns)
@@ -25,10 +20,7 @@ export default function CampaignsPage() {
     const active = data ?? []
     const campaign = active.find(item => String(item.id) === params.get("kampanj")) ?? active[0]
     const byId = new Map(catalog.data?.map(record => [record.id, record]))
-    const records = campaign?.products.flatMap(offer => {
-        const record = byId.get(offer.productId)
-        return record ? [{ record, offer }] : []
-    }) ?? []
+    const records = campaign ? recordsInCampaign(campaign, byId) : []
 
     return (
         <div className={`${shopWidth} py-9 sm:py-12`}>
