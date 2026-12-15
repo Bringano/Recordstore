@@ -11,5 +11,6 @@ public record ReceiptDto(
         Instant issuedAt,
         Long userId,
         List<ReceiptLineDto> lines,
+        BigDecimal shippingCost,
         BigDecimal total) {
 }

@@ -6,6 +6,6 @@ public record StockInfo(
         Long stockItemId,
         String mediaCondition,
         String sleeveCondition,
-        BigDecimal price,
+        BigDecimal effectivePrice,
         int availableQuantity) {
 }
