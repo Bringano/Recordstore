@@ -205,7 +205,7 @@ function Countdown({ expiresAt, onExpire }: { expiresAt: number; onExpire: () =>
 function ReceiptView({ receipt }: { receipt: ReceiptDto }) {
   const discCount = receipt.lines.reduce((sum, line) => sum + line.quantity, 0)
   return (
-    <div className="border-b-[1.5px] border-ink bg-peach">
+    <div className="flex-1 bg-peach">
       <Container>
         <StepIndicator current={2} />
         <div className="mt-10 grid items-center gap-12 lg:grid-cols-[1fr_400px]">
