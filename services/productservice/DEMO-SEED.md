@@ -4,7 +4,9 @@ Seeden använder de 100 unika Discogs-release-ID:n i `src/main/resources/demo-se
 
 ## Kör med Docker Compose
 
-Kör från rotmappen. Starta produktdatabasen och skapa demoschemat. Ange utvecklingsdatabasens lösenord när MySQL frågar.
+Kör kommandona från repots rotmapp. Använd projektets vanliga lokala `.env` med `MYSQL_ROOT_PASSWORD`, `ADMIN_PASSWORD`, `JWT_SECRET` och `DISCOGS_TOKEN`.
+
+Om databasen `recordservice_demo` saknas, starta produktdatabasen och öppna MySQL. Ange utvecklingsdatabasens lösenord när MySQL frågar.
 
 ```powershell
 docker compose up -d product-db
@@ -16,14 +18,24 @@ CREATE DATABASE IF NOT EXISTS recordservice_demo CHARACTER SET utf8mb4;
 EXIT;
 ```
 
-Använd projektets vanliga lokala konfiguration för `DISCOGS_TOKEN`, `JWT_SECRET` och databaslösenord. Lägg dem i tjänstens miljö. Starta sedan Product Service med demoöverlägget.
+Stoppa en eventuell Product Service som körs direkt i IntelliJ så att port `8083` är ledig. Stoppa sedan Compose-stacken och starta den med båda konfigurationsfilerna. Kör `down` utan `-v` för att behålla databasvolymerna.
 
 ```powershell
-docker compose -f docker-compose.yaml -f services/productservice/docker-compose.demo-seed.yaml up -d --build productservice-api
-docker compose logs -f productservice-api
+docker compose down
+docker compose -f docker-compose.yaml -f services/productservice/docker-compose.demo-seed.yaml up -d --build
+docker compose -f docker-compose.yaml -f services/productservice/docker-compose.demo-seed.yaml ps
+docker compose -f docker-compose.yaml -f services/productservice/docker-compose.demo-seed.yaml logs -f productservice-api
 ```
 
+Compose startar User Service, Orders Service, Product Service, databaserna och ActiveMQ i samma nätverk. Orders Service når Product Service på `http://productservice-api:8083` inifrån Compose. Från Windows används `localhost` på port `8081` för User Service, `8082` för Orders Service och `8083` för Product Service.
+
 Första importen tar minst två minuter med standardintervallet 1,2 sekunder per Discogs-anrop. Tillfälliga HTTP-fel och nätverksfel får upp till tre försök. Seeden respekterar `Retry-After` när Discogs svarar med den headern. Den loggar misslyckade release-ID:n och skapar kampanjer när katalogen är komplett.
+
+När importen är klar, avsluta loggvisningen med `Ctrl+C` och kontrollera att produkt-API:t returnerar demokatalogen.
+
+```powershell
+Invoke-RestMethod http://localhost:8083/api/music-products
+```
 
 ## Kör Product Service direkt på Windows
 

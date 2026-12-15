@@ -118,12 +118,22 @@ public class MusicProductService {
         String coverImageUrl = null;
 
         if (releaseDto.images() != null) {
-            coverImageUrl = releaseDto.images().stream()
-                    .filter(image -> "primary".equals(image.type()))
-                    .map(DiscogsImageDto::url)
-                    .filter(Objects::nonNull)
-                    .findFirst()
-                    .orElse(null);
+            for (DiscogsImageDto image : releaseDto.images()) {
+                String url = image.url();
+
+                if (url == null || url.isBlank()) {
+                    continue;
+                }
+
+                if (coverImageUrl == null) {
+                    coverImageUrl = url;
+                }
+
+                if ("primary".equals(image.type())) {
+                    coverImageUrl = url;
+                    break;
+                }
+            }
         }
 
         if (releaseDto.tracklist() != null) {
