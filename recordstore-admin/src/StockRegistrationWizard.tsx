@@ -8,6 +8,7 @@ import { discogsId } from './ids'
 import { ReleasePreview, ReleaseResults } from './DiscogsReleaseDetails'
 import { ProductDetails } from './ProductDetails'
 import { StockRegistrationFields } from './StockRegistrationFields'
+import { getPackagingChoices } from './stockOptions'
 
 const stepNames = ['Hitta utgåva', 'Välj utgåva', 'Lägg till i lager']
 
@@ -31,6 +32,7 @@ export function StockRegistrationWizard({ token, onLogin, onExpire, onStock }: {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const inFlight = useRef(false)
+  const packagingChoices = getPackagingChoices(release?.formats)
 
   async function run(action: (jwt: string) => Promise<void>, fallback: (error: unknown) => string) {
     if (!token) return onLogin()
@@ -110,14 +112,22 @@ export function StockRegistrationWizard({ token, onLogin, onExpire, onStock }: {
 
     const form = new FormData(event.currentTarget)
     const value = (name: string) => String(form.get(name) ?? '').trim()
+    const packaging = value('packaging')
+    const packagingProperty = value('packagingProperty')
+    if ((packaging && !packagingChoices.packaging.some(([option]) => option === packaging))
+      || (packagingProperty && !packagingChoices.packagingProperty.some(([option]) => option === packagingProperty))) {
+      setError('Välj förpackning och egenskap som passar utgåvans format.')
+      return
+    }
+
     const albumInfo = value('albumInfo')
     const changedAlbumInfo = albumInfoDraft !== null && albumInfo !== (product?.albumInfo ?? '').trim()
     const itemType = value('itemType') === 'NEW' ? 'NEW' : 'SECOND_HAND'
     const productInput: ProductInput = {
       discogsReleaseId: release.id,
       albumId: value('albumId') ? Number(value('albumId')) : null,
-      packaging: value('packaging') || null,
-      packagingProperty: value('packagingProperty') || null,
+      packaging: packaging || null,
+      packagingProperty: packagingProperty || null,
       pressing: value('pressing') || null,
     }
     const stock: StockInput = {
@@ -262,7 +272,12 @@ export function StockRegistrationWizard({ token, onLogin, onExpire, onStock }: {
             <ReleasePreview release={release} />
             <p className="muted">{product ? 'Finns redan i katalogen som produkt #' + product.id + '.' : 'Utgåvan läggs till i katalogen vid registreringen.'}</p>
             <fieldset className="wizard-inputs" disabled={busy || uncertainStock}>
-              <StockRegistrationFields existing={Boolean(product)} albumInfo={albumInfoDraft ?? product?.albumInfo ?? ''} onAlbumInfoChange={setAlbumInfoDraft} />
+              <StockRegistrationFields
+                existing={Boolean(product)}
+                albumInfo={albumInfoDraft ?? product?.albumInfo ?? ''}
+                onAlbumInfoChange={setAlbumInfoDraft}
+                packagingChoices={packagingChoices}
+              />
             </fieldset>
             <div className="form-actions wizard-actions">
               {uncertainStock && product ? <>
