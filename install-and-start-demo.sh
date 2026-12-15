@@ -1,9 +1,34 @@
+#!/usr/bin/env bash
+set -euo pipefail
 
+cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
 
-    workspace
-    work
-    record-service-demo-seed
-    start-demo.sh
+fail() {
+    printf '%s\n' "$1" >&2
+    exit 1
+}
+
+api_responds() {
+    local url=$1 authentication=$2 status
+    status=$(curl --noproxy '*' --silent --max-time 3 --output /dev/null --write-out '%{http_code}' "$url") || return 1
+    [[ $status == 200 || ($authentication == required && ($status == 401 || $status == 403)) ]]
+}
+
+demo_config=services/productservice/docker-compose.demo-seed.yaml
+for path in .env docker-compose.yaml "$demo_config"; do
+    [[ -f $path ]] || fail "Hittar inte $path. Lägg start-demo.sh i repots rotmapp med .env och demoöverlägget."
+done
+
+command -v docker >/dev/null || fail 'Docker saknas. Kontrollera att Docker är tillgängligt i WSL.'
+command -v curl >/dev/null || fail 'Installera curl för att kontrollera att API:erna svarar.'
+compose=(docker compose -f docker-compose.yaml -f "$demo_config")
+"${compose[@]}" config --quiet || fail 'Compose-konfigurationen gick inte att läsa.'
+
+printf '%s\n' 'Demodatabasen recordservice_demo tas bort och återskapas. Övriga databaser och datavolymer behålls.'
+if ! IFS= read -r -p 'Skriv JA för att fortsätta: ' confirmation || [[ $confirmation != JA ]]; then
+    printf '%s\n' 'Avbrutet.'
+    exit 0
+fi
 
 printf '\n%s\n' 'Stoppar Compose-stacken ...'
 "${compose[@]}" down || fail 'Compose-stacken kunde inte stoppas.'
