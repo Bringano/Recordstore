@@ -1,6 +1,7 @@
 package se.yrgo.orderservice.repository;
 
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -17,4 +18,6 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
     List<Order> findByStatus(OrderStatus status);
 
     List<Order> findDistinctByStatusAndLinesReservationExpiresAtBefore(OrderStatus status, LocalDateTime time);
+
+    List<Order> findByUserIdAndStatusInOrderByCreatedAtDesc(Long userId, Collection<OrderStatus> statuses);
 }

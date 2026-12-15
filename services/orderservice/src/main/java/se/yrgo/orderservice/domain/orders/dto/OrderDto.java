@@ -10,8 +10,10 @@ public record OrderDto(
         Long id,
         String orderNumber,
         Long userId,
+        BigDecimal shippingCost,
         Instant createdAt,
         OrderStatus status,
         List<OrderLineDto> lines,
+        BigDecimal subtotal,
         BigDecimal total) {
 }
