@@ -79,10 +79,30 @@ public class MusicProductService {
         product.setArticleNumber("MUS-" + releaseDto.id());
         product.setAlbum(album);
         product.setDiscogsReleaseId(releaseDto.id());
+        Media media = resolveMedia(releaseDto);
+
+        if (request.packaging() != null
+                && !request.packaging().isValidFor(media)) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Packaging is not valid for media: " + media
+            );
+        }
+
+        if (request.packagingProperty() != null
+                && !request.packagingProperty().isValidFor(media)) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Packaging property is not valid for media: " + media
+            );
+        }
+
+        product.setMedia(media);
         product.setPackaging(request.packaging());
         product.setPackagingProperty(request.packagingProperty());
         product.setPressing(request.pressing());
-        product.setMedia(resolveMedia(releaseDto));
 
         String coverImageUrl = null;
 
