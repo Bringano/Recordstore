@@ -25,7 +25,7 @@ export function CatalogCarousel({ label, slides, featuredColors }: {
     }, [api])
 
     return (
-        <section aria-label={label} aria-roledescription="bildspel" className={featuredColors?.[current]}>
+        <section aria-label={label} aria-roledescription="bildspel" className={featured ? `${featuredColors?.[current]} transition-colors duration-500` : undefined}>
             <div ref={viewport} className="overflow-hidden">
                 <div className={featured ? "flex touch-pan-y" : "-ml-4 flex touch-pan-y sm:-ml-6"}>
                     {slides.map((slide, index) => (

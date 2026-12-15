@@ -91,8 +91,8 @@ export default function HomePage() {
                     <CatalogCarousel
                         label="Utvalda skivor ur katalogen"
                         featuredColors={heroColors}
-                        slides={featured.map((record, index) => (
-                            <div key={record.id} className={`${heroColors[index]} h-full`}>
+                        slides={featured.map(record => (
+                            <div key={record.id} className="h-full">
                                 <div className={`${shopWidth} py-8 sm:py-12`}>
                                     <FeaturedRecord record={record} />
                                 </div>

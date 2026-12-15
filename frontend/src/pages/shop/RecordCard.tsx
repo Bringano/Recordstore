@@ -5,12 +5,16 @@ import type { ShopRecord } from "./shopApi"
 import { hasDiscount, stockPrice } from "./stockPrice"
 import { useRecordPrice } from "./useShopData"
 
-export function RecordCover({ record, eager = false }: { record: ShopRecord; eager?: boolean }) {
+export function RecordCover({ record, eager = false, className = "aspect-square w-full border border-line" }: {
+    record: ShopRecord
+    eager?: boolean
+    className?: string
+}) {
     const [failedUrl, setFailedUrl] = useState<string | null>(null)
     const url = record.coverImageUrl
 
     return (
-        <div className="aspect-square w-full overflow-hidden border border-line bg-sand-dark">
+        <div className={`${className} overflow-hidden bg-sand-dark`}>
             {url && failedUrl !== url ? (
                 <img
                     src={url}
@@ -34,13 +38,68 @@ export function RecordCover({ record, eager = false }: { record: ShopRecord; eag
     )
 }
 
-export function RecordSleeve({ record }: { record: ShopRecord }) {
+// Alla format ritas i en ruta med samma proportioner, så att omslaget/fodralet
+// alltid är lika högt (78 % av bredden). Måtten följer riktiga fodral:
+// CD-fodral 142×125 mm med skiva 120 mm, kassettfodral 70×110 mm med kassett 63×100 mm.
+const sleeveBox = "relative isolate aspect-[100/78] w-full"
+
+function Vinyl({ record }: { record: ShopRecord }) {
     return (
-        <div className="relative isolate pr-[18%]">
-            <div aria-hidden="true" className="absolute inset-y-[3%] right-0 -z-10 aspect-square rounded-full bg-ink" />
-            <RecordCover record={record} eager />
+        <div className={sleeveBox}>
+            <div aria-hidden="true" className="absolute top-[3%] right-0 -z-10 aspect-square w-[73.3%] rounded-full bg-ink" />
+            <div className="absolute inset-y-0 left-0 w-[78%]">
+                <RecordCover record={record} eager className="aspect-square w-full" />
+            </div>
         </div>
     )
+}
+
+function CdCase({ record }: { record: ShopRecord }) {
+    return (
+        <div className={sleeveBox}>
+            <div
+                aria-hidden="true"
+                className="absolute top-1/2 right-0 -z-10 aspect-square w-[74.9%] -translate-y-1/2 rounded-full border-[1.5px] border-ink bg-line [mask-image:radial-gradient(circle,transparent_7%,black_7.5%)]"
+            >
+                <div className="absolute inset-[8%] rounded-full border border-dashed border-ink/40" />
+                <div className="absolute inset-[34%] rounded-full border-[1.5px] border-ink bg-paper" />
+            </div>
+            <div className="absolute inset-y-0 left-0 flex w-[88.6%] border border-ink/25">
+                <div aria-hidden="true" className="flex w-[7%] shrink-0 justify-center border-r border-ink/20 bg-paper/35">
+                    <div className="h-full w-2/5 border-x border-ink/25" />
+                </div>
+                <RecordCover record={record} eager className="h-full flex-1" />
+                <span aria-hidden="true" className="absolute top-[8%] right-[1.5%] h-[7%] w-[2.5%] border border-ink/50 bg-paper/70" />
+                <span aria-hidden="true" className="absolute right-[1.5%] bottom-[8%] h-[7%] w-[2.5%] border border-ink/50 bg-paper/70" />
+            </div>
+        </div>
+    )
+}
+
+function CassetteCase({ record }: { record: ShopRecord }) {
+    return (
+        <div className={sleeveBox}>
+            <div
+                aria-hidden="true"
+                className="absolute top-1/2 left-[29.6%] -z-10 aspect-[63/100] w-[44.7%] -translate-y-1/2 border-[1.5px] border-ink bg-ink"
+            >
+                <div className="absolute inset-[7%] border border-line/40" />
+                <div className="absolute top-1/2 left-1/2 flex h-[44%] w-[40%] -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-around border-[1.5px] border-ink bg-line/30">
+                    <span className="aspect-square w-3/5 rounded-full border-[1.5px] border-ink bg-sand-dark" />
+                    <span className="aspect-square w-3/5 rounded-full border-[1.5px] border-ink bg-sand-dark" />
+                </div>
+            </div>
+            <div className="absolute inset-y-0 left-0 w-[49.6%]">
+                <RecordCover record={record} eager className="size-full" />
+            </div>
+        </div>
+    )
+}
+
+export function RecordSleeve({ record }: { record: ShopRecord }) {
+    if (record.media === "CD") return <CdCase record={record} />
+    if (record.media === "CASSETTE") return <CassetteCase record={record} />
+    return <Vinyl record={record} />
 }
 
 export function RecordCard({ record, campaignId, offer }: {
