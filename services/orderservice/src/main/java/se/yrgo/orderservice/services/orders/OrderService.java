@@ -72,7 +72,7 @@ public class OrderService {
                         reservation.expiresAt(),
                         product.displayName(),
                         line.quantity(),
-                        stock.price());
+                        stock.effectivePrice());
                 orderLine.describeProduct(
                         product.articleNumber(),
                         product.albumTitle(),
@@ -150,7 +150,10 @@ public class OrderService {
 
     @Transactional(readOnly = true)
     public List<OrderDto> getOrdersByUser(Long userId) {
-        return orderRepository.findByUserId(userId).stream()
+        return orderRepository
+                .findByUserIdAndStatusInOrderByCreatedAtDesc(
+                        userId, List.of(OrderStatus.CONFIRMED, OrderStatus.COMPLETED))
+                .stream()
                 .map(mapper::toDto)
                 .toList();
     }

@@ -22,6 +22,8 @@ import se.yrgo.orderservice.util.NumberGenerator;
 @Entity
 @Table(name = "orders")
 public class Order {
+    public static final BigDecimal SHIPPING_COST = new BigDecimal("49.00");
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -31,6 +33,9 @@ public class Order {
 
     @Column(name = "user_id", nullable = false, updatable = false)
     private Long userId;
+
+    @Column(nullable = false, updatable = false, precision = 12, scale = 2)
+    private BigDecimal shippingCost = SHIPPING_COST;
 
     @Column(nullable = false, updatable = false)
     private Instant createdAt = Instant.now();
@@ -48,6 +53,10 @@ public class Order {
 
     public Order(Long userId) {
         this.userId = Objects.requireNonNull(userId);
+    }
+
+    public BigDecimal getShippingCost() {
+        return shippingCost;
     }
 
     public void addLine(OrderLine newOrderLine) {
@@ -81,10 +90,14 @@ public class Order {
         status = OrderStatus.CANCELLED;
     }
 
-    public BigDecimal getTotal() {
+    public BigDecimal getSubtotal() {
         return lines.stream()
                 .map(l -> l.getPrice().multiply(BigDecimal.valueOf(l.getQuantity())))
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    public BigDecimal getTotal() {
+        return getSubtotal().add(shippingCost);
     }
 
     public Long getId() {

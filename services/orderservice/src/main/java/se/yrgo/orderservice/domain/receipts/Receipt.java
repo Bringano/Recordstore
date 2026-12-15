@@ -22,6 +22,7 @@ import se.yrgo.orderservice.util.NumberGenerator;
 @Entity
 @Table(name = "receipts")
 public class Receipt {
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -32,6 +33,9 @@ public class Receipt {
     @OneToOne(optional = false)
     @JoinColumn(name = "order_id", unique = true, updatable = false)
     private Order order;
+
+    @Column(nullable = false, updatable = false, precision = 12, scale = 2)
+    private BigDecimal shippingCost;
 
     @Column(nullable = false, updatable = false)
     private Instant issuedAt = Instant.now();
@@ -59,6 +63,7 @@ public class Receipt {
         this.order = order;
         this.userId = userId;
         this.total = total;
+        this.shippingCost = order.getShippingCost();
     }
 
     public void addLine(ReceiptLine newReceiptLine) {
@@ -75,6 +80,10 @@ public class Receipt {
 
     public Order getOrder() {
         return order;
+    }
+
+    public BigDecimal getShippingCost() {
+        return shippingCost;
     }
 
     public Instant getIssuedAt() {
