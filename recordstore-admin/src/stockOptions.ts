@@ -1,4 +1,12 @@
-export const conditions = [
+import type { Release } from './api'
+
+export type SelectOption = readonly [value: string, label: string]
+
+const supportedFormats = ['vinyl', 'cd', 'cassette'] as const
+type Media = typeof supportedFormats[number]
+type PackagingOption = readonly [value: string, label: string, formats: readonly Media[]]
+
+export const conditions: SelectOption[] = [
   ['MINT', 'Mint (M)'],
   ['NEAR_MINT', 'Near Mint (NM)'],
   ['VERY_GOOD_PLUS', 'Very Good Plus (VG+)'],
@@ -9,41 +17,56 @@ export const conditions = [
   ['POOR', 'Poor (P)'],
 ]
 
-export const packagingOptions = [
-  ['STANDARD_SLEEVE', 'Standardomslag'],
-  ['GATEFOLD', 'Vikomslag (gatefold)'],
-  ['TRIFOLD', 'Tredelat vikomslag'],
-  ['PICTURE_SLEEVE', 'Bildomslag'],
-  ['GENERIC_SLEEVE', 'Generiskt omslag'],
-  ['DIE_CUT_SLEEVE', 'Stansat omslag'],
-  ['JEWEL_CASE', 'Jewel case'],
-  ['SLIM_JEWEL_CASE', 'Slim jewel case'],
-  ['DOUBLE_JEWEL_CASE', 'Dubbelt jewel case'],
-  ['FATBOX', 'Fatbox'],
-  ['SUPER_JEWEL_BOX', 'Super jewel box'],
-  ['DIGIPAK', 'Digipak'],
-  ['DIGISLEEVE', 'Digisleeve'],
-  ['DIGIFILE', 'Digifile'],
-  ['ECO_WALLET', 'Eco wallet'],
-  ['LONGBOX', 'Longbox'],
-  ['CASSETTE_CASE', 'Kassettfodral'],
-  ['CASSETTE_SNAP_CASE', 'Kassettfodral med snäpplås'],
-  ['CASSETTE_SOFT_CASE', 'Mjukt kassettfodral'],
-  ['CARDBOARD_SLEEVE', 'Kartongomslag'],
-  ['PAPER_SLEEVE', 'Pappersomslag'],
-  ['SLIPCASE', 'Slipcase'],
-  ['BOX_SET', 'Box'],
-  ['METAL_TIN', 'Metallask'],
-  ['HARDCOVER_BOOK', 'Inbunden bok'],
-  ['NO_PACKAGING', 'Utan förpackning'],
-  ['OTHER', 'Övrigt'],
+const packagingOptions: PackagingOption[] = [
+  ['STANDARD_SLEEVE', 'Standardomslag', ['vinyl']],
+  ['GATEFOLD', 'Vikomslag (gatefold)', ['vinyl']],
+  ['TRIFOLD', 'Tredelat vikomslag', ['vinyl']],
+  ['PICTURE_SLEEVE', 'Bildomslag', ['vinyl']],
+  ['GENERIC_SLEEVE', 'Generiskt omslag', ['vinyl']],
+  ['DIE_CUT_SLEEVE', 'Stansat omslag', ['vinyl']],
+  ['JEWEL_CASE', 'Jewel case', ['cd']],
+  ['SLIM_JEWEL_CASE', 'Slim jewel case', ['cd']],
+  ['DOUBLE_JEWEL_CASE', 'Dubbelt jewel case', ['cd']],
+  ['FATBOX', 'Fatbox', ['cd']],
+  ['SUPER_JEWEL_BOX', 'Super jewel box', ['cd']],
+  ['DIGIPAK', 'Digipak', ['cd']],
+  ['DIGISLEEVE', 'Digisleeve', ['cd']],
+  ['DIGIFILE', 'Digifile', ['cd']],
+  ['ECO_WALLET', 'Eco wallet', ['cd']],
+  ['LONGBOX', 'Longbox', ['cd']],
+  ['CASSETTE_CASE', 'Kassettfodral', ['cassette']],
+  ['CASSETTE_SNAP_CASE', 'Kassettfodral med snäpplås', ['cassette']],
+  ['CASSETTE_SOFT_CASE', 'Mjukt kassettfodral', ['cassette']],
+  ['CARDBOARD_SLEEVE', 'Kartongomslag', supportedFormats],
+  ['PAPER_SLEEVE', 'Pappersomslag', supportedFormats],
+  ['SLIPCASE', 'Slipcase', supportedFormats],
+  ['BOX_SET', 'Box', supportedFormats],
+  ['METAL_TIN', 'Metallask', supportedFormats],
+  ['HARDCOVER_BOOK', 'Inbunden bok', supportedFormats],
+  ['NO_PACKAGING', 'Utan förpackning', supportedFormats],
+  ['OTHER', 'Övrigt', supportedFormats],
 ]
 
-export const packagingProperties = [
-  ['COLORED_JEWEL_CASE', 'Färgat jewel case'],
-  ['COLORED_VINYL', 'Färgad vinyl'],
-  ['PICTURE_DISC', 'Picture disc'],
-  ['LIMITED_EDITION', 'Limiterad utgåva'],
-  ['SHRINK_WRAPPED', 'Inplastad'],
-  ['OBI_STRIP', 'Obi-remsa'],
+const packagingProperties: PackagingOption[] = [
+  ['COLORED_JEWEL_CASE', 'Färgat jewel case', ['cd']],
+  ['COLORED_VINYL', 'Färgad vinyl', ['vinyl']],
+  ['PICTURE_DISC', 'Picture disc', ['vinyl']],
+  ['LIMITED_EDITION', 'Limiterad utgåva', supportedFormats],
+  ['SHRINK_WRAPPED', 'Inplastad', supportedFormats],
+  ['OBI_STRIP', 'Obi-remsa', supportedFormats],
 ]
+
+export function getPackagingChoices(formats: Release['formats'] | undefined) {
+  const media = formats?.map(format => format.name?.trim().toLowerCase())
+    .find((name): name is Media => supportedFormats.some(format => format === name))
+
+  function choices(options: PackagingOption[]): SelectOption[] {
+    if (!media) return []
+    return options.filter(([, , allowed]) => allowed.includes(media)).map(([value, label]) => [value, label])
+  }
+
+  return {
+    packaging: choices(packagingOptions),
+    packagingProperty: choices(packagingProperties),
+  }
+}

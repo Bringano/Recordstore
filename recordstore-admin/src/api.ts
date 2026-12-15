@@ -85,7 +85,7 @@ export interface Release {
   title: string
   year: number | null
   artists: { name: string }[] | null
-  formats: { name: string; descriptions: string[] | null }[] | null
+  formats: { name: string | null; descriptions: string[] | null }[] | null
   images: { type: string; uri: string }[] | null
 }
 

@@ -1,0 +1,198 @@
+# Implementera demo-seed för Recordstore Product Service
+
+Jag vill skapa en trovärdig, välfylld demobutik inför redovisningen av vårt skolprojekt Recordstore.
+
+Jag bifogar `skivor.txt` med ungefär 100 utvalda Discogs release-ID:n. Använd denna fil som källa till vilka produkter som ska importeras.
+
+**Du får endast ändra Product Service och tillhörande seedkonfiguration.** Ändra inte frontend, adminpanelen, User Service eller Orders Service.
+
+Börja med att undersöka den faktiska koden, särskilt `MusicProduct`, `Album`, `StockItem`, `MusicProductStockItem`, `Packaging`, `PackagingProperty`, `Media`, `MusicProductService`, `StockService`, `AlbumService`, Discogs-integrationen och kampanjklasserna.
+
+Återanvänd befintlig domänmodell och befintlig funktionalitet.
+
+## 1. Importera produkterna
+
+- Läs alla Discogs release-ID:n från den bifogade textfilen.
+- Importera varje unikt ID exakt en gång.
+- Utgå från att filen innehåller ungefär 100 produkter när jag lämnar över den.
+- Skapa rätt `MusicProduct` och koppla varje produkt till rätt `Album`.
+- Hämta artist, titel, omslag, låtlista, format, årtal och övriga tillgängliga uppgifter från Discogs.
+- En produkt motsvarar en specifik utgåva med ett enda `Media` (`VINYL`, `CD`, `CASSETTE` eller `OTHER`).
+- Om flera produkter tillhör samma album ska de återanvända samma `Album`.
+- Hantera ofullständig Discogs-data och problem med `master_id` enligt projektets befintliga modell.
+- Hoppa inte över produkter utan tydlig felrapportering.
+- Respektera Discogs rate limits och hantera tillfälliga HTTP-fel.
+
+## 2. Skapa realistiskt lager
+
+Fördela produkterna ungefär enligt följande:
+
+- 60 % enbart nya exemplar.
+- 25 % enbart begagnade exemplar.
+- 15 % både nya och begagnade exemplar.
+
+Exakta andelar får anpassas något om det behövs för en rimlig katalog.
+
+Nya lagerposter ska normalt ha:
+
+- `ItemType.NEW`
+- 100 exemplar
+- De condition-värden som Product Service använder för nya skivor.
+
+Begagnade lagerposter ska ha:
+
+- `ItemType.SECOND_HAND`
+- 1 exemplar per lagerpost
+- Varierande giltiga `mediaCondition` och `sleeveCondition`.
+
+När samma produkt säljs både ny och begagnad ska det vara **samma MusicProduct med två separata lagerposter**, inte två produkter.
+
+Skapa en varierad fördelning av begagnat skick. Undvik att alla lagerposter får samma condition.
+
+## 3. Sätt realistiska priser
+
+Grundpris för nya produkter:
+
+- CD: 139 kr.
+- Vinyl: 250 kr.
+- Kassett: 120–400 kr.
+
+För kassett ska du försöka använda tillgänglig information från Discogs för att bedöma rimlig prisnivå eller ovanlighet. Om användbar information inte finns ska du använda en konsekvent, dokumenterad fallback inom intervallet 120–400 kr.
+
+Låt inte seeden vara beroende av externa AI-tjänster eller marknadsdata som saknas i projektet.
+
+För begagnade exemplar ska du implementera en tydlig prisfunktion där:
+
+- MINT/MINT ligger något under motsvarande nypris.
+- Sämre skick ger lägre pris.
+- Mediaskicket påverkar priset mer än omslagsskicket.
+- Samma skick och grundpris alltid ger samma begagnatpris.
+
+Utgå från befintliga condition-enums, inte påhittade värden.
+
+Använd `BigDecimal`.
+
+Priser ska aldrig bli negativa.
+
+## 4. Packaging och packaging properties
+
+Validering av `Packaging` och `PackagingProperty` mot `Media` är nu implementerad i både Product Service och adminpanelen.
+
+Återanvänd den befintliga valideringen. Skapa inte parallell valideringslogik och ändra inte befintliga enums eller deras tillåtna medietyper.
+
+- Välj endast `Packaging` och `PackagingProperty` som är giltiga för produktens `Media`.
+- Använd i första hand Discogs-information för att identifiera lämplig förpackning och eventuella specialegenskaper.
+- Om Discogs-informationen är otillräcklig, välj en giltig standardförpackning eller lämna egenskapen tom om modellen tillåter det.
+- Vissa utgåvor får ha specialegenskaper där dessa kan verifieras.
+- Specialutgåvor får ha ett dokumenterat pristillägg.
+- Ändra inte priset enbart för att få fler varierande priser.
+
+**Viktigt:** Seedningen ska använda samma validering som vanlig produktregistrering. Om den skapar entities direkt via repositories ska den ändå säkerställa att befintliga valideringsregler följs.
+
+Rapportera produkter där Discogs-informationen inte räcker för att avgöra rätt förpackning eller specialegenskap.
+
+## 5. Albuminformation
+
+Alla album ska få `Album.info`.
+
+Använd en enkel, identifierbar platshållartext, exempelvis:
+
+"Albuminformation kommer snart. Denna text är tillfälligt skapad för Recordstore-demo."
+
+Informationen ska sparas på albumnivå och återanvändas mellan utgåvor av samma album.
+
+## 6. Skapa tre aktiva kampanjer
+
+Alla kampanjer ska ha:
+
+- Startdatum: `2026-12-15`
+- Slutdatum: `2026-12-31`
+
+Båda dagarna är inkluderande.
+
+**Mellandags REA**
+
+10 produkter:
+- 6 med 10 % rabatt.
+- 3 med 25 % rabatt.
+- 1 med 50 % rabatt.
+
+Använd `DiscountType.PERCENTAGE`.
+
+**Lagerrensning**
+
+10 produkter med avdrag mellan 10 och 30 kr.
+
+Använd `DiscountType.FIXED_AMOUNT`.
+
+**Personalens favoriter**
+
+10 produkter, utan rabatt.
+
+Använd `DiscountType.PERCENTAGE` med `discountValue = 0`.
+
+En produkt får inte ligga i både Mellandags REA och Lagerrensning.
+
+Produkter från båda dessa kampanjer får däremot även ligga i Personalens favoriter.
+
+Kampanjerna ska sparas med befintliga `Campaign` och `CampaignProduct`.
+
+Använd den befintliga prislogiken. Inga rabatter ska staplas, och lägsta giltiga pris ska vinna.
+
+Personalens favoriter ska visas som en produktgrupp trots att priserna inte sänks.
+
+## 7. Databas och körning
+
+Detta är en demo-seed för ett skolprojekt.
+
+**Det är tillåtet att radera befintliga produkter, album, lagerposter och kampanjer i den lokala utvecklingsdatabasen.**
+
+Jag behöver inte bevara befintliga testdata.
+
+Implementera därför en så enkel och robust lösning som möjligt för att återskapa en konsekvent demodatabas.
+
+Krav:
+
+- Seedningen ska aktiveras uttryckligen, exempelvis genom en Spring-profil eller ett särskilt kommando.
+- Den får inte köras automatiskt i produktion.
+- Rensning ska vara begränsad till avsedd Product Service-databas.
+- Den får inte radera databaser som tillhör andra mikrotjänster.
+- Kontrollera foreign keys, beroenden, reservationer och migrationer innan tabeller rensas.
+- Hårdkoda inte databaslösenord eller Discogs-token.
+- Om en import misslyckas ska felet loggas tydligt.
+- Skapa inte dubbletter vid omkörning.
+
+Återanvänd befintliga services och deras valideringslogik i första hand. Om seeden behöver kringgå ett befintligt serviceflöde ska du förklara varför och säkerställa att samma domänregler fortfarande gäller Undvik onödig komplexitet.
+
+## 8. Verifiering
+
+Kontrollera att:
+
+1. Alla giltiga release-ID:n importeras utan dubbletter.
+2. Varje produkt har rätt album och medietyp.
+3. Nya produkter har korrekt lagerantal.
+4. Begagnade exemplar har korrekta skick och rimliga priser.
+5. Förpackning och packaging properties passar medietypen.
+6. Alla album har `Album.info`.
+7. Alla tre kampanjer finns med exakt 10 produkter var.
+8. Kampanjernas datum är korrekta.
+9. `GET /api/music-products` returnerar de importerade produkterna.
+10. `GET /api/campaigns` returnerar alla tre kampanjerna under den angivna perioden.
+11. Lagerposternas `effectivePrice` återspeglar aktiva rabatter.
+
+## 9. Leverera
+
+När implementationen är färdig vill jag ha:
+
+- Vilka filer du skapade eller ändrade.
+- Exakt hur jag kör seedningen lokalt.
+- Hur jag återställer databasen och kör seedningen igen.
+- Antal importerade produkter, album och lagerposter.
+- Antal produkter per format.
+- Fördelning mellan nya och begagnade produkter.
+- Skapade kampanjer och vilka produkter de innehåller.
+- Eventuella misslyckade importer.
+- Information om hur kassettpriserna bestämdes.
+- Eventuella begränsningar eller problem du upptäckte.
+
+**Målet är en realistisk och fungerande demobutik – inte ett avancerat, generellt seedningssystem.**

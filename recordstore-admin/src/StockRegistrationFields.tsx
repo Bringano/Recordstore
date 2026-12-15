@@ -1,14 +1,15 @@
 import { useState } from 'react'
-import { conditions, packagingOptions, packagingProperties } from './stockOptions'
+import { conditions, type SelectOption } from './stockOptions'
 
-function Options({ values }: { values: string[][] }) {
+function Options({ values }: { values: SelectOption[] }) {
   return <>{values.map(([value, name]) => <option key={value} value={value}>{name}</option>)}</>
 }
 
-export function StockRegistrationFields({ existing, albumInfo, onAlbumInfoChange }: {
+export function StockRegistrationFields({ existing, albumInfo, onAlbumInfoChange, packagingChoices }: {
   existing: boolean
   albumInfo: string
   onAlbumInfoChange: (value: string) => void
+  packagingChoices: { packaging: SelectOption[]; packagingProperty: SelectOption[] }
 }) {
   const [isNew, setIsNew] = useState(true)
 
@@ -17,10 +18,14 @@ export function StockRegistrationFields({ existing, albumInfo, onAlbumInfoChange
       {!existing && <fieldset className="registration-fields">
         <legend>Utgåva</legend>
         <label>Förpackning
-          <select name="packaging"><option value="">Ej angiven</option><Options values={packagingOptions} /></select>
+          <select name="packaging" disabled={!packagingChoices.packaging.length}>
+            <option value="">Ej angiven</option><Options values={packagingChoices.packaging} />
+          </select>
         </label>
         <label>Egenskap
-          <select name="packagingProperty"><option value="">Ej angiven</option><Options values={packagingProperties} /></select>
+          <select name="packagingProperty" disabled={!packagingChoices.packagingProperty.length}>
+            <option value="">Ej angiven</option><Options values={packagingChoices.packagingProperty} />
+          </select>
         </label>
         <label>Pressning<input name="pressing" maxLength={255} placeholder="Valfritt" /></label>
         <label>Befintligt album-ID<input name="albumId" type="number" min="1" step="1" max={Number.MAX_SAFE_INTEGER} placeholder="Valfritt" /></label>
