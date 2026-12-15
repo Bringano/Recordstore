@@ -21,6 +21,7 @@ import se.yrgo.recordservice.repository.ReservationRepository;
 import se.yrgo.recordservice.repository.StockItemRepository;
 
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
@@ -205,7 +206,7 @@ public class StockService {
         reservation.setQuantity(quantity);
         reservation.setStatus(ReservationStatus.ACTIVE);
         reservation.setExpiresAt(
-                LocalDateTime.now(ZoneId.of("Europe/Zurich")).plusMinutes(15)
+                LocalDateTime.now().plus(Duration.ofMinutes(15))
         );
 
         return reservationRepository.save(reservation);
@@ -231,7 +232,7 @@ public class StockService {
             );
         }
 
-        if (!reservation.getExpiresAt().isAfter(LocalDateTime.now(ZoneId.of("Europe/Zurich")))) {
+        if (!reservation.getExpiresAt().isAfter(LocalDateTime.now())) {
             throw new IllegalStateException(
                     "Reservation has expired"
             );
@@ -329,5 +330,4 @@ public class StockService {
                 stockItem.getAvailableQuantity()
         );
     }
-
 }
