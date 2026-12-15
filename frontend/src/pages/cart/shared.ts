@@ -12,6 +12,8 @@ const CONDITION_LABELS: Record<Condition, string> = {
   POOR: "Dålig",
 }
 
+export const SHIPPING_COST = 49
+
 export function conditionLabel(condition: Condition | null) {
   return condition ? CONDITION_LABELS[condition] : "–"
 }

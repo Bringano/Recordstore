@@ -7,6 +7,7 @@ import {
   formatPrice,
   outlineHeading,
   primaryButton,
+  SHIPPING_COST,
   tag,
   textLink,
 } from "./shared"
@@ -76,14 +77,18 @@ export default function CartPage() {
         </ul>
 
         <aside className="border-[1.5px] border-ink bg-sand-dark p-6">
-          <h2 className="font-display text-sm font-bold uppercase tracking-wider">Summa</h2>
-          <p className="font-display text-6xl font-extrabold text-orange">{formatPrice(totalPrice)}</p>
-          <p className="mt-2 text-sm">
-            {totalCount} {totalCount === 1 ? "skiva" : "skivor"} i korgen
-          </p>
-          <p className="mt-5 border-t-[1.5px] border-ink pt-5 text-sm">
-            I kassan reserveras skivorna i 15 minuter medan du betalar.
-          </p>
+          <dl className="grid grid-cols-[1fr_auto] gap-y-1 text-sm">
+            <dt>
+              {totalCount} {totalCount === 1 ? "skiva" : "skivor"}
+            </dt>
+            <dd className="text-right">{formatPrice(totalPrice)}</dd>
+            <dt>Frakt</dt>
+            <dd className="text-right">{formatPrice(SHIPPING_COST)}</dd>
+          </dl>
+          <h2 className="mt-4 border-t-[1.5px] border-ink pt-4 font-display text-sm font-bold uppercase tracking-wider">
+            Summa
+          </h2>
+          <p className="font-display text-6xl font-extrabold text-orange">{formatPrice(totalPrice + SHIPPING_COST)}</p>
           <Link to="/kassa" className={`${primaryButton} mt-4 w-full`}>
             Till kassan
           </Link>

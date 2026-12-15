@@ -66,6 +66,14 @@ export default function ReceiptModal({ receipt, onClose }: Props) {
                                     <td className="py-2 text-right">{formatPrice(line.lineTotal)}</td>
                                 </tr>
                             ))}
+                            {receipt.shippingCost != null && (
+                                <tr className="border-b border-line">
+                                    <td className="py-2 pr-4">Frakt</td>
+                                    <td className="py-2 text-right" />
+                                    <td className="py-2 text-right" />
+                                    <td className="py-2 text-right">{formatPrice(receipt.shippingCost)}</td>
+                                </tr>
+                            )}
                         </tbody>
                     </table>
 

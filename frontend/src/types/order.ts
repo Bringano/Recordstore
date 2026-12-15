@@ -35,6 +35,8 @@ export type OrderDto = {
   createdAt: string
   status: OrderStatus
   lines: OrderLineDto[]
+  subtotal?: number
+  shippingCost?: number
   total: number
 }
 
@@ -52,6 +54,7 @@ export type ReceiptDto = {
   issuedAt: string
   userId: number
   lines: ReceiptLineDto[]
+  shippingCost?: number
   total: number
 }
 
