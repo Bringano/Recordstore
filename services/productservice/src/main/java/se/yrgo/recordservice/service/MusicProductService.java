@@ -50,18 +50,29 @@ public class MusicProductService {
 
     @Transactional
     public MusicProductResponse createMusicProduct(CreateMusicProductRequest request) {
+        requireNewRelease(request.discogsReleaseId());
+        return createFromRelease(request, discogsClient.getRelease(request.discogsReleaseId()));
+    }
 
+    @Transactional
+    public MusicProductResponse importDiscogsRelease(CreateMusicProductRequest request, DiscogsReleaseDto release) {
+        if (release == null || !Objects.equals(request.discogsReleaseId(), release.id())) {
+            throw new IllegalArgumentException("Discogs release does not match the request");
+        }
+        requireNewRelease(request.discogsReleaseId());
+        return createFromRelease(request, release);
+    }
 
-
-        if (musicProductRepository.existsByDiscogsReleaseId(request.discogsReleaseId())) {
+    private void requireNewRelease(Long releaseId) {
+        if (musicProductRepository.existsByDiscogsReleaseId(releaseId)) {
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT,
                     "This release already exists"
             );
         }
+    }
 
-        DiscogsReleaseDto releaseDto = discogsClient.getRelease(request.discogsReleaseId());
-
+    private MusicProductResponse createFromRelease(CreateMusicProductRequest request, DiscogsReleaseDto releaseDto) {
         Album album;
 
         if (request.albumId() == null) {
@@ -252,7 +263,7 @@ public class MusicProductService {
         );
     }
 
-    private Media resolveMedia(DiscogsReleaseDto releaseDto) {
+    public static Media resolveMedia(DiscogsReleaseDto releaseDto) {
 
         if (releaseDto.formats() == null || releaseDto.formats().isEmpty()) {
             return Media.OTHER;
@@ -260,7 +271,7 @@ public class MusicProductService {
 
         for (DiscogsFormatDto format : releaseDto.formats()) {
 
-            if (format.name() == null) {
+            if (format == null || format.name() == null) {
                 continue;
             }
 

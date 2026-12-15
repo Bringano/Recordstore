@@ -1,0 +1,6 @@
+services:
+  productservice-api:
+    environment:
+      SPRING_PROFILES_ACTIVE: demo-seed
+      SPRING_DATASOURCE_URL: jdbc:mysql://product-db:3306/recordservice_demo
+      SERVER_ADDRESS: 0.0.0.0
