@@ -6,4 +6,5 @@ public record CampaignProductResponse(
         Long productId,
         DiscountType discountType,
         int discountValue
-) {}
+) {
+}

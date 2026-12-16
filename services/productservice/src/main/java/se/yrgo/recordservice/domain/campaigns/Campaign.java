@@ -21,6 +21,11 @@ public class Campaign {
     @Column(nullable = false)
     private LocalDate endDate;
 
+    @Enumerated(EnumType.STRING)
+    private DiscountType defaultDiscountType;
+
+    private Integer defaultDiscountValue;
+
     public Campaign() {
     }
 
@@ -50,5 +55,21 @@ public class Campaign {
 
     public void setEndDate(LocalDate endDate) {
         this.endDate = endDate;
+    }
+
+    public DiscountType getDefaultDiscountType() {
+        return defaultDiscountType;
+    }
+
+    public void setDefaultDiscountType(DiscountType defaultDiscountType) {
+        this.defaultDiscountType = defaultDiscountType;
+    }
+
+    public Integer getDefaultDiscountValue() {
+        return defaultDiscountValue;
+    }
+
+    public void setDefaultDiscountValue(Integer defaultDiscountValue) {
+        this.defaultDiscountValue = defaultDiscountValue;
     }
 }
