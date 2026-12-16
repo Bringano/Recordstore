@@ -5,7 +5,7 @@ import { campaignLinks } from './CampaignNavigation'
 import { CampaignRecords, type CampaignRemovalConfirmation } from './CampaignRecords'
 import { useCampaignData } from './useCampaignData'
 
-type CampaignAccess = { token?: string; onLogin: () => void; onExpire: () => void }
+type CampaignAccess = { token: string; onExpire: () => void }
 
 const campaignDate = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Stockholm', year: 'numeric', month: '2-digit', day: '2-digit' })
 
@@ -27,7 +27,7 @@ export function CampaignOverview() {
   )
 }
 
-export function CampaignListPage({ token, onLogin, onExpire }: CampaignAccess) {
+export function CampaignListPage({ token, onExpire }: CampaignAccess) {
   const { data: campaigns, error, retry } = useCampaignData(getAllCampaigns, token, onExpire)
   const today = campaignDate.format(new Date())
   const sorted = campaigns?.slice().sort((a, b) => a.name.localeCompare(b.name, 'sv'))
@@ -37,27 +37,26 @@ export function CampaignListPage({ token, onLogin, onExpire }: CampaignAccess) {
       <span className="section-icon"><Tag size={22} /></span>
       <h2 id="campaign-list-title">Skapa/redigera kampanjer</h2>
       <div className="form-actions"><a className="primary" href="/kampanjer/skivor">Skapa ny kampanj <ArrowRight size={17} /></a></div>
-      {!token ? <div className="form-actions"><button className="session-button" type="button" onClick={onLogin}>Logga in för att visa kampanjer</button></div>
-        : error ? <>
-          <p role="alert" className="error">{error.status === 403 ? 'Du behöver administratörsbehörighet för att visa alla kampanjer.' : 'Kunde inte hämta kampanjer.'}</p>
-          <div className="form-actions"><button type="button" className="session-button" onClick={retry}>Försök igen</button></div>
-        </> : !sorted ? <p className="muted" role="status">Hämtar kampanjer…</p>
-          : sorted.length === 0 ? <p className="muted">Det finns inga kampanjer ännu.</p>
-            : <ul className="in-stock-list">
-              {sorted.map(campaign => <li key={campaign.id}>
-                <a className="campaign-list-link" href={`/kampanjer/redigera/${campaign.id}`}>
-                  <strong>{campaign.name}</strong>
-                  <span>{campaign.startDate} – {campaign.endDate}</span>
-                  <span className="campaign-status">{campaignStatus(campaign, today)}</span>
-                  <ArrowRight size={16} aria-hidden="true" />
-                </a>
-              </li>)}
-            </ul>}
+      {error ? <>
+        <p role="alert" className="error">{error.status === 403 ? 'Du behöver administratörsbehörighet för att visa alla kampanjer.' : 'Kunde inte hämta kampanjer.'}</p>
+        <div className="form-actions"><button type="button" className="session-button" onClick={retry}>Försök igen</button></div>
+      </> : !sorted ? <p className="muted" role="status">Hämtar kampanjer…</p>
+        : sorted.length === 0 ? <p className="muted">Det finns inga kampanjer ännu.</p>
+          : <ul className="in-stock-list">
+            {sorted.map(campaign => <li key={campaign.id}>
+              <a className="campaign-list-link" href={`/kampanjer/redigera/${campaign.id}`}>
+                <strong>{campaign.name}</strong>
+                <span>{campaign.startDate} – {campaign.endDate}</span>
+                <span className="campaign-status">{campaignStatus(campaign, today)}</span>
+                <ArrowRight size={16} aria-hidden="true" />
+              </a>
+            </li>)}
+          </ul>}
     </section>
   )
 }
 
-export function CampaignEditPage({ campaignId, token, onLogin, onExpire, removalConfirmation }: CampaignAccess & {
+export function CampaignEditPage({ campaignId, token, onExpire, removalConfirmation }: CampaignAccess & {
   campaignId: number
   removalConfirmation: CampaignRemovalConfirmation
 }) {
@@ -69,18 +68,17 @@ export function CampaignEditPage({ campaignId, token, onLogin, onExpire, removal
       <section className="form-panel" aria-labelledby="campaign-edit-title">
         <a className="session-button campaign-back" href="/kampanjer/redigera">Tillbaka till kampanjer</a>
         <h2 id="campaign-edit-title">{campaign?.name ?? 'Redigera kampanj'}</h2>
-        {!token ? <div className="form-actions"><button className="session-button" type="button" onClick={onLogin}>Logga in för att redigera kampanj</button></div>
-          : error ? <>
-            <p role="alert" className="error">{error.status === 404 ? 'Kampanjen hittades inte.' : error.status === 403 ? 'Du behöver administratörsbehörighet för att visa kampanjen.' : 'Kunde inte hämta kampanjen.'}</p>
-            <div className="form-actions"><button type="button" className="session-button" onClick={retry}>Försök igen</button></div>
-          </> : !campaign ? <p className="muted" role="status">Hämtar kampanjen…</p>
-            : <CampaignDetailsForm campaign={campaign} onExpire={onExpire} onSave={async changes => {
-              const saved = await updateCampaign(campaignId, changes, token)
-              setCampaign(current => current ? { ...saved, products: current.products } : current)
-              return saved
-            }} />}
+        {error ? <>
+          <p role="alert" className="error">{error.status === 404 ? 'Kampanjen hittades inte.' : error.status === 403 ? 'Du behöver administratörsbehörighet för att visa kampanjen.' : 'Kunde inte hämta kampanjen.'}</p>
+          <div className="form-actions"><button type="button" className="session-button" onClick={retry}>Försök igen</button></div>
+        </> : !campaign ? <p className="muted" role="status">Hämtar kampanjen…</p>
+          : <CampaignDetailsForm campaign={campaign} onExpire={onExpire} onSave={async changes => {
+            const saved = await updateCampaign(campaignId, changes, token)
+            setCampaign(current => current ? { ...saved, products: current.products } : current)
+            return saved
+          }} />}
       </section>
-      {campaign && token && <CampaignRecords campaign={campaign} token={token} onExpire={onExpire}
+      {campaign && <CampaignRecords campaign={campaign} token={token} onExpire={onExpire}
         confirmation={removalConfirmation} onDiscountUpdated={product => setCampaign(current => current
           ? { ...current, products: current.products.map(row => row.productId === product.productId ? product : row) }
           : current)} onRemoved={productId => setCampaign(current => current

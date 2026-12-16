@@ -36,7 +36,7 @@ export function ProductDetails({ product, created, onSaveAlbumInfo }: {
         <p>{product.artists.join(', ') || 'Artistuppgift saknas'}</p>
         <dl>
           <div><dt>Produkt-ID</dt><dd>{product.id}</dd></div>
-          <div><dt>Discogs Release ID</dt><dd><a href={'https://www.discogs.com/release/' + product.discogsReleaseId} target="_blank" rel="noreferrer">{product.discogsReleaseId} <ExternalLink size={13} /></a></dd></div>
+          {product.discogsReleaseId && <div><dt>Discogs Release ID</dt><dd><a href={'https://www.discogs.com/release/' + product.discogsReleaseId} target="_blank" rel="noreferrer">{product.discogsReleaseId} <ExternalLink size={13} /></a></dd></div>}
           <div><dt>Förpackning</dt><dd>{product.packaging?.toLowerCase().replaceAll('_', ' ') ?? 'Ej angiven'}</dd></div>
           {metadata.map(([label, value]) => value ? <div key={label}><dt>{label}</dt><dd>{value}</dd></div> : null)}
         </dl>

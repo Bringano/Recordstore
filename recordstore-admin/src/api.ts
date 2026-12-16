@@ -4,7 +4,7 @@ export interface Product {
   albumId: number
   albumTitle: string
   artists: string[]
-  discogsReleaseId: number
+  discogsReleaseId: number | null
   packaging: string | null
   packagingProperty: string | null
   pressing: string | null
@@ -205,6 +205,29 @@ export interface ProductInput {
 
 export function createProduct(product: ProductInput, token: string) {
   return request<Product>(productsPath, 'POST', token, product)
+}
+
+export interface ManualProductInput {
+  albumId: number | null
+  albumTitle: string | null
+  albumInfo: string | null
+  artists: string[]
+  departments: string[]
+  genres: string[]
+  releaseYear: number | null
+  media: string
+  packaging: string | null
+  packagingProperty: string | null
+  pressing: string | null
+  coverImageUrl: string | null
+  recordLabels: string[]
+  tracklist: { position: string | null; title: string; duration: string | null; type: string }[]
+}
+
+export async function createManualProduct(product: ManualProductInput, token: string) {
+  const created = await request<Product>(`${productsPath}/manual`, 'POST', token, product)
+  if (!Number.isSafeInteger(created.id) || created.id < 1) throw new Error('Product Service did not return a product ID')
+  return created
 }
 
 export async function updateAlbumInfo(id: number, info: string, token: string): Promise<void> {

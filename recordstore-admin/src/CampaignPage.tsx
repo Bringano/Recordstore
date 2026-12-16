@@ -1,10 +1,6 @@
 import { useRef, useState, type FormEvent } from 'react'
-import { ArrowRight, LockKeyhole, Search, Tag } from 'lucide-react'
-<<<<<<< Updated upstream
-import { addCampaignProducts, ApiError, createCampaign, getActiveCampaigns, type CampaignInput, type DiscountType, type Product } from './api'
-=======
+import { ArrowRight, Search, Tag } from 'lucide-react'
 import { addCampaignProducts, ApiError, createCampaign, getActiveCampaigns, type CampaignInput, type DefaultDiscountType, type DiscountType, type Product } from './api'
->>>>>>> Stashed changes
 import { CatalogSearchResults } from './CatalogSearchResults'
 import { ExistingCampaignSelect } from './ExistingCampaignSelect'
 import { useCampaignData } from './useCampaignData'
@@ -16,21 +12,14 @@ interface DiscountDraft {
   value: string
 }
 
-<<<<<<< Updated upstream
-=======
 type BatchDiscountDraft = { discountType: DefaultDiscountType | 'none'; value: string }
 
->>>>>>> Stashed changes
 interface CampaignProduct {
   product: Product
   discount?: DiscountDraft
 }
 
-<<<<<<< Updated upstream
-const noDiscount: DiscountDraft = { discountType: 'none', value: '' }
-=======
 const noDiscount: BatchDiscountDraft = { discountType: 'none', value: '' }
->>>>>>> Stashed changes
 
 type SavedCampaign =
   | { id: number; name: string }
@@ -71,52 +60,31 @@ function campaignError(failure: unknown, addingProducts: boolean) {
   return 'Det gick inte att bekräfta att kampanjen sparades. Kontrollera om den skapades innan du försöker igen.'
 }
 
-<<<<<<< Updated upstream
-export function CampaignPage({ token, onLogin, onExpire, initialCampaignId }: {
-=======
-export function CampaignPage({ token, onLogin, onExpire, initialCampaignId, visible }: {
->>>>>>> Stashed changes
-  token?: string
-  onLogin: () => void
+export function CampaignPage({ token, onExpire, initialCampaignId, visible }: {
+  token: string
   onExpire: () => void
   initialCampaignId: number | null
-<<<<<<< Updated upstream
-=======
   visible: boolean
->>>>>>> Stashed changes
 }) {
   const [searchText, setSearchText] = useState('')
   const [query, setQuery] = useState('')
   const [startDate, setStartDate] = useState('')
   const [products, setProducts] = useState<CampaignProduct[]>([])
-<<<<<<< Updated upstream
-=======
   const [batchDiscount, setBatchDiscount] = useState<BatchDiscountDraft | null>(null)
->>>>>>> Stashed changes
   const [campaignId, setCampaignId] = useState(initialCampaignId)
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState<SavedCampaign | null>(null)
   const [error, setError] = useState('')
   const inFlight = useRef(false)
-<<<<<<< Updated upstream
-  const campaignListToken = products.length > 0 || campaignId !== null ? token : undefined
-=======
   const campaignListToken = visible ? token : undefined
->>>>>>> Stashed changes
   const { data: activeCampaigns, setData: setActiveCampaigns, error: campaignListError, retry } = useCampaignData(getActiveCampaigns, campaignListToken, onExpire)
   const campaigns = activeCampaigns?.slice().sort((a, b) => a.name.localeCompare(b.name, 'sv')) ?? null
   const existingCampaign = campaigns?.find(campaign => campaign.id === campaignId)
   const addingToExisting = campaignId !== null
-<<<<<<< Updated upstream
-  const defaultDiscount: DiscountDraft = existingCampaign?.defaultDiscountType && existingCampaign.defaultDiscountValue != null
-    ? { discountType: existingCampaign.defaultDiscountType, value: String(existingCampaign.defaultDiscountValue) }
-    : noDiscount
-=======
   const savedDefault: BatchDiscountDraft = existingCampaign?.defaultDiscountType && existingCampaign.defaultDiscountValue != null
     ? { discountType: existingCampaign.defaultDiscountType, value: String(existingCampaign.defaultDiscountValue) }
     : noDiscount
   const nextDiscount = batchDiscount ?? savedDefault
->>>>>>> Stashed changes
   const selectedIds = new Set(products.map(row => row.product.id))
   const existingProducts = new Map(existingCampaign?.products.map(product => [product.productId, product]))
   const productsToSave = products.filter(row => !existingProducts.has(row.product.id))
@@ -124,7 +92,6 @@ export function CampaignPage({ token, onLogin, onExpire, initialCampaignId, visi
   const alreadyIncludedCount = alreadyIncluded.length
 
   function search() {
-    if (!token) return onLogin()
     setQuery(searchText.trim())
   }
 
@@ -139,11 +106,7 @@ export function CampaignPage({ token, onLogin, onExpire, initialCampaignId, visi
     }
     setProducts(rows => rows.some(row => row.product.id === product.id)
       ? rows
-<<<<<<< Updated upstream
-      : [...rows, { product }])
-=======
       : [...rows, { product, discount: batchDiscount ?? (existingCampaign ? savedDefault : undefined) }])
->>>>>>> Stashed changes
     setError('')
   }
 
@@ -158,7 +121,6 @@ export function CampaignPage({ token, onLogin, onExpire, initialCampaignId, visi
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!token) return onLogin()
     if (inFlight.current || (addingToExisting && !existingCampaign)) return
 
     const form = event.currentTarget
@@ -180,11 +142,7 @@ export function CampaignPage({ token, onLogin, onExpire, initialCampaignId, visi
     setSaving(true)
     try {
       const campaignProducts: CampaignInput['products'] = productsToSave.map(({ product, discount }) => {
-<<<<<<< Updated upstream
-        const { discountType, value } = discount ?? defaultDiscount
-=======
         const { discountType, value } = discount ?? savedDefault
->>>>>>> Stashed changes
         return {
           productId: product.id,
           discountType: discountType === 'none' ? 'PERCENTAGE' : discountType,
@@ -225,53 +183,16 @@ export function CampaignPage({ token, onLogin, onExpire, initialCampaignId, visi
     <div className="campaign-layout">
       <section className="form-panel" aria-labelledby="campaign-details-heading">
         <span className="section-icon"><Tag size={22} /></span>
-<<<<<<< Updated upstream
-        <h2 id="campaign-heading">Kampanjer</h2>
-        <form onSubmit={search}>
-          <label htmlFor="campaign-search">Hitta skivor till kampanjen</label>
-          <div className="campaign-search">
-            <input id="campaign-search" type="search" value={searchText} onChange={event => setSearchText(event.target.value)} placeholder="Artist, skivnamn eller produkt-ID" required disabled={saving} />
-            <button type="submit" className="primary" disabled={saving}>Sök i katalogen <Search size={17} /></button>
-          </div>
-        </form>
-        {!token && <p className="access"><LockKeyhole size={14} /> Administratörsinloggning krävs.</p>}
-      </section>
-
-      {token && query && <CatalogSearchResults token={token} query={query} onExpire={onExpire} lookingUp={saving} selectedIds={selectedIds} onSelect={addProduct} onClear={() => {
-        setQuery('')
-        setSearchText('')
-      }} />}
-
-      <section className="form-panel results" aria-labelledby="campaign-details-heading">
         <h2 id="campaign-details-heading">Kampanjuppgifter</h2>
         <form onSubmit={submit}>
           <fieldset disabled={saving} className="campaign-fields">
-            {token && (products.length > 0 || campaignId !== null) && <ExistingCampaignSelect campaigns={campaigns} failed={Boolean(campaignListError)} campaignId={campaignId} onRetry={retry} onChange={id => {
-              setCampaignId(id)
-=======
-        <h2 id="campaign-details-heading">Kampanjuppgifter</h2>
-        <form onSubmit={submit}>
-          <fieldset disabled={saving} className="campaign-fields">
-            {token && <ExistingCampaignSelect campaigns={campaigns} failed={Boolean(campaignListError)} campaignId={campaignId} onRetry={retry} onChange={id => {
+            <ExistingCampaignSelect campaigns={campaigns} failed={Boolean(campaignListError)} campaignId={campaignId} onRetry={retry} onChange={id => {
               setCampaignId(id)
               setBatchDiscount(null)
->>>>>>> Stashed changes
               setSaved(null)
               setError('')
-            }} />}
+            }} />
             <fieldset className="campaign-fields" hidden={addingToExisting} disabled={addingToExisting}>
-<<<<<<< Updated upstream
-              <div className="campaign-dates">
-                <label>Kampanjnamn<input name="name" required /></label>
-                <label>Startdatum<input name="startDate" type="date" value={startDate} onChange={event => setStartDate(event.target.value)} max="9999-12-31" required /></label>
-                <div>
-                  <label htmlFor="campaign-end-date">Slutdatum</label>
-                  <input id="campaign-end-date" name="endDate" type="date" min={startDate || undefined} max="9999-12-31" aria-describedby="campaign-end-date-hint" required />
-                  <p id="campaign-end-date-hint" className="campaign-date-hint">Slutdatumet ingår.</p>
-                </div>
-              </div>
-            </fieldset>
-=======
               <label>Kampanjnamn<input name="name" required /></label>
             </fieldset>
             <fieldset className="campaign-fields campaign-default-discount">
@@ -317,13 +238,11 @@ export function CampaignPage({ token, onLogin, onExpire, initialCampaignId, visi
                   }} placeholder="Artist, skivnamn eller produkt-ID" />
                 <button type="button" className="primary" onClick={search}>Sök i katalogen <Search size={17} /></button>
               </div>
-              {!token && <p className="access"><LockKeyhole size={14} /> Administratörsinloggning krävs.</p>}
-              {token && query && <CatalogSearchResults embedded token={token} query={query} onExpire={onExpire} lookingUp={saving} selectedIds={selectedIds} onSelect={addProduct} onClear={() => {
+              {query && <CatalogSearchResults embedded token={token} query={query} onExpire={onExpire} lookingUp={saving} selectedIds={selectedIds} onSelect={addProduct} onClear={() => {
                 setQuery('')
                 setSearchText('')
               }} />}
             </div>
->>>>>>> Stashed changes
             <h3>Valda skivor</h3>
             {products.length === 0 && <p className="muted">Sök i katalogen för att lägga till skivor.</p>}
             {products.length > 0 && <ul className="campaign-products">
@@ -331,11 +250,7 @@ export function CampaignPage({ token, onLogin, onExpire, initialCampaignId, visi
                 const existing = existingProducts.get(product.id)
                 const { discountType, value } = existing
                   ? { discountType: existing.discountType, value: String(existing.discountValue) }
-<<<<<<< Updated upstream
-                  : discount ?? defaultDiscount
-=======
                   : discount ?? savedDefault
->>>>>>> Stashed changes
                 return (
                   <li key={product.id}>
                     <fieldset className="campaign-fields">

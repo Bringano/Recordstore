@@ -255,7 +255,7 @@ class DemoSeedRunner implements ApplicationRunner {
                 .filter(campaign -> name.equals(campaign.name()) && START.equals(campaign.startDate()) && END.equals(campaign.endDate()))
                 .toList();
         if (matches.isEmpty()) {
-            campaigns.createCampaign(new CreateCampaignRequest(name, START, END, members));
+            campaigns.createCampaign(new CreateCampaignRequest(name, START, END, members, null, null));
         } else {
             Set<CampaignProductRequest> saved = matches.getFirst().products().stream()
                     .map(p -> new CampaignProductRequest(p.productId(), p.discountType(), p.discountValue()))
