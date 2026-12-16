@@ -1,3 +1,35 @@
+﻿#requires -Version 5.1
+[CmdletBinding()]
+param()
+
+$ErrorActionPreference = 'Stop'
+
+function Test-BackendApi {
+    param([string]$Url, [switch]$RequiresAuthentication)
+
+    try {
+        $response = Invoke-WebRequest -Uri $Url -UseBasicParsing -TimeoutSec 3
+        return ($response.StatusCode -eq 200)
+    } catch {
+        if ($RequiresAuthentication -and $_.Exception.Response) {
+            return ([int]$_.Exception.Response.StatusCode -in 401, 403)
+        }
+        return $false
+    }
+}
+
+Push-Location -LiteralPath $PSScriptRoot
+try {
+    $demoConfig = 'services/productservice/docker-compose.demo-seed.yaml'
+    foreach ($path in @('.env', 'docker-compose.yaml', $demoConfig)) {
+        if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
+            throw "Hittar inte $path. Lägg start-backend.ps1 i repots rotmapp med .env och demoöverlägget."
+        }
+    }
+    if (-not (Get-Command docker -CommandType Application -ErrorAction SilentlyContinue)) {
+        throw 'Docker saknas. Kontrollera att Docker Desktop är installerat och körs.'
+    }
+
     $composeFiles = @('--env-file', '.env', '-f', 'docker-compose.yaml', '-f', $demoConfig)
     # Behåll demodatabasens URL från demoöverlägget och stäng av seeden för denna start.
     $startupConfig = @'
