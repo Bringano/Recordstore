@@ -12,6 +12,10 @@ interface CampaignProduct {
   value: string
 }
 
+type SavedCampaign =
+  | { id: number; name: string }
+  | { name: string; addedCount: number; alreadyIncluded: Pick<Product, 'id' | 'albumTitle'>[] }
+
 const discountLabels = {
   PERCENTAGE: 'Rabatt (%)',
   FIXED_AMOUNT: 'Rabatt (kr)',
@@ -23,7 +27,18 @@ function campaignError(failure: unknown, addingProducts: boolean) {
     if (failure.status === 403) return 'Du behöver administratörsbehörighet för att spara kampanjer.'
     if (addingProducts) {
       if (failure.status === 400 || failure.status === 422) return 'Tillägget avvisades. Kontrollera skivorna och rabattvärdena.'
-      if (failure.status === 404) return 'Kampanjen eller någon av de valda skivorna finns inte längre.'
+      if (failure.status === 404) {
+        if (/campaign not found/i.test(failure.message)) return 'Product Service hittar inte den valda kampanjen. Ladda om sidan och välj kampanj igen.'
+        const missingProduct = failure.message.match(/product not found(?::\s*(\d+))?/i)
+        if (missingProduct) {
+          return missingProduct[1]
+            ? `Product Service hittar inte skivan med produkt-ID ${missingProduct[1]}. Sök upp skivan igen.`
+            : 'Product Service hittar inte en av skivorna i tillägget. Sök upp skivorna igen.'
+        }
+      }
+      if (failure.status === 404 || failure.status === 405) {
+        return `Product Service kunde inte ta emot kampanjtillägget (HTTP ${failure.status}). Kontrollera att den körda versionen stöder PUT /api/campaigns/{id}/products.`
+      }
       if (failure.status === 409) {
         return 'Kampanjen är inte längre aktiv eller så ingår en av skivorna redan. Ladda om sidan för att hämta aktuella kampanjuppgifter.'
       }
@@ -47,12 +62,14 @@ export function CampaignPage({ token, onLogin, onExpire }: {
   const [products, setProducts] = useState<CampaignProduct[]>([])
   const [existingCampaign, setExistingCampaign] = useState<Campaign | null>(null)
   const [saving, setSaving] = useState(false)
-  const [saved, setSaved] = useState<{ id: number; name: string; addedCount?: number } | null>(null)
+  const [saved, setSaved] = useState<SavedCampaign | null>(null)
   const [error, setError] = useState('')
   const inFlight = useRef(false)
   const selectedIds = new Set(products.map(row => row.product.id))
   const existingProductIds = new Set(existingCampaign?.products.map(product => product.productId))
   const productsToSave = products.filter(row => !existingProductIds.has(row.product.id))
+  const alreadyIncluded = products.filter(row => existingProductIds.has(row.product.id))
+  const alreadyIncludedCount = alreadyIncluded.length
 
   function search(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -106,8 +123,12 @@ export function CampaignPage({ token, onLogin, onExpire }: {
       }))
 
       if (existingCampaign) {
-        const { id, name } = await addCampaignProducts(existingCampaign.id, campaignProducts, token)
-        setSaved({ id, name, addedCount: campaignProducts.length })
+        const { name } = await addCampaignProducts(existingCampaign.id, campaignProducts, token)
+        setSaved({
+          name,
+          addedCount: campaignProducts.length,
+          alreadyIncluded: alreadyIncluded.map(({ product }) => ({ id: product.id, albumTitle: product.albumTitle })),
+        })
         setExistingCampaign(null)
       } else {
         const { id } = await createCampaign({ name, startDate, endDate, products: campaignProducts }, token)
@@ -197,15 +218,22 @@ export function CampaignPage({ token, onLogin, onExpire }: {
               ))}
             </ul>}
           </fieldset>
-          <div className="form-actions"><button className="primary" disabled={saving || (Boolean(existingCampaign) && productsToSave.length === 0)}>
-            {saving ? 'Sparar…' : existingCampaign ? 'Lägg till i kampanj' : 'Spara kampanj'} <ArrowRight size={17} />
-          </button></div>
+          <div className="form-actions">
+            {alreadyIncludedCount > 0 && <p className="campaign-duplicate-note" id="campaign-duplicate-note" role="status">
+              {alreadyIncludedCount === 1 ? 'Skivan finns redan i kampanjen.' : `${alreadyIncludedCount} valda skivor finns redan i kampanjen.`}
+            </p>}
+            <button className="primary" disabled={saving || (Boolean(existingCampaign) && productsToSave.length === 0)}
+              aria-describedby={alreadyIncludedCount > 0 ? 'campaign-duplicate-note' : undefined}>
+              {saving ? 'Sparar…' : existingCampaign ? 'Lägg till i kampanj' : 'Spara kampanj'} <ArrowRight size={17} />
+            </button>
+          </div>
           {error && <p role="alert" className="error">{error}</p>}
-          {saved && <p role="status" className="campaign-saved">
-            {saved.addedCount
-              ? <>{saved.addedCount} {saved.addedCount === 1 ? 'skiva' : 'skivor'} lades till i <strong>{saved.name}</strong>.</>
-              : <>Kampanjen <strong>{saved.name}</strong> skapades (ID #{saved.id}).</>}
-          </p>}
+          {saved && <div role="status" className="campaign-saved">
+            {'addedCount' in saved ? <>
+              <p>{saved.addedCount} {saved.addedCount === 1 ? 'skiva' : 'skivor'} lades till i <strong>{saved.name}</strong>.</p>
+              {saved.alreadyIncluded.map(product => <p key={product.id}>{product.albumTitle} finns redan i kampanjen.</p>)}
+            </> : <p>Kampanjen <strong>{saved.name}</strong> skapades (ID #{saved.id}).</p>}
+          </div>}
         </form>
       </section>
     </div>
