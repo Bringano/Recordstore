@@ -9,6 +9,11 @@ import se.yrgo.userservice.domain.User;
 import se.yrgo.userservice.repository.RoleRepository;
 import se.yrgo.userservice.repository.UserRepository;
 
+/**
+ * Creates the roles ADMIN and CUSTOMER and an admin account when the application
+ * starts, if they do not already exist. The admin email and password are read
+ * from the application properties.
+ */
 @Component
 public class DataSeeder implements CommandLineRunner {
 

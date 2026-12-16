@@ -17,6 +17,9 @@ import se.yrgo.userservice.exception.UserAlreadyExistsException;
 import se.yrgo.userservice.service.JwtService;
 import se.yrgo.userservice.service.UserService;
 
+/**
+ * REST endpoints for registration and login. These endpoints are open to everyone.
+ */
 @RestController
 @RequestMapping("/api/auth")
 public class AuthController {
@@ -29,6 +32,12 @@ public class AuthController {
         this.jwtService = jwtService;
     }
 
+    /**
+     * Registers a new user with the CUSTOMER role.
+     *
+     * @param registerUserDto the email, password and username of the new user
+     * @return the created user, or an error message if the registration fails
+     */
     @PostMapping("/register")
     public ResponseEntity register(@RequestBody RegisterUserDto registerUserDto) {
         try {
@@ -45,6 +54,12 @@ public class AuthController {
         }
     }
 
+    /**
+     * Logs in a user and returns a JWT.
+     *
+     * @param loginDto the user's email and password
+     * @return the token, or an error message if the email or password is wrong
+     */
     @PostMapping("/login")
     public ResponseEntity login(@RequestBody LoginDto loginDto) {
         try {

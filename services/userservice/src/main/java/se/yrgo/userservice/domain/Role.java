@@ -2,6 +2,9 @@ package se.yrgo.userservice.domain;
 
 import jakarta.persistence.*;
 
+/**
+ * A role that controls what a user is allowed to do, for example ADMIN or CUSTOMER.
+ */
 @Entity
 @Table(name = "roles")
 public class Role {
