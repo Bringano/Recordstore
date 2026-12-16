@@ -69,6 +69,7 @@ public class CampaignService {
                         "Product appears more than once in campaign");
             }
 
+
             validateDiscount(item);
 
             MusicProduct product = musicProductRepository
@@ -83,6 +84,33 @@ public class CampaignService {
             campaignProduct.setDiscountValue(item.discountValue());
 
             campaignProducts.add(campaignProduct);
+        }
+
+        DiscountType type = request.defaultDiscountType();
+        Integer value = request.defaultDiscountValue();
+
+        if ((type == null) != (value == null)) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Discount type and value must both be provided or null"
+            );
+        }
+
+        if (type != null) {
+            if (type != DiscountType.PERCENTAGE
+                    && type != DiscountType.FIXED_AMOUNT) {
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "Invalid default discount type"
+                );
+            }
+
+            if (value < 0 || (type == DiscountType.PERCENTAGE && value > 100)) {
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "Invalid default discount value"
+                );
+            }
         }
 
         campaignProductRepository.saveAll(campaignProducts);
