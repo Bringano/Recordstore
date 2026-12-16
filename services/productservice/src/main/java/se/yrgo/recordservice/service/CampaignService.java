@@ -126,8 +126,84 @@ public class CampaignService {
                 .toList();
     }
 
+
     @Transactional
-    public CampaignResponse addCampaignProducts(Long campaignId, CreateCampaignRequest request) {
+    public CampaignResponse updateCampaign(
+            Long campaignId,
+            UpdateCampaignRequest request) {
+
+        Campaign campaign = campaignRepository.findById(campaignId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Campaign not found"
+                ));
+
+        if (request == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Request is required"
+            );
+        }
+
+        if (request.name() == null || request.name().isBlank()) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Campaign name is required"
+            );
+        }
+
+        if (request.startDate() == null || request.endDate() == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Start and end dates are required"
+            );
+        }
+
+        if (request.endDate().isBefore(request.startDate())) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "End date cannot be before start date"
+            );
+        }
+
+        DiscountType type = request.defaultDiscountType();
+        Integer value = request.defaultDiscountValue();
+
+        if ((type == null) != (value == null)) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Discount type and value must both be provided or null"
+            );
+        }
+
+        if (type != null) {
+            if (type != DiscountType.PERCENTAGE
+                    && type != DiscountType.FIXED_AMOUNT) {
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "Invalid default discount type"
+                );
+            }
+
+            if (value < 0 || (type == DiscountType.PERCENTAGE && value > 100)) {
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "Invalid default discount value"
+                );
+            }
+        }
+
+        campaign.setName(request.name());
+        campaign.setStartDate(request.startDate());
+        campaign.setEndDate(request.endDate());
+        campaign.setDefaultDiscountType(type);
+        campaign.setDefaultDiscountValue(value);
+
+        return toResponse(campaign);
+    }
+
+    @Transactional
+    public CampaignResponse addCampaignProducts(Long campaignId, AddCampaignProductsRequest request) {
 
         Campaign campaign = campaignRepository.findById(campaignId)
                 .orElseThrow(() -> new ResponseStatusException(
@@ -236,6 +312,8 @@ public class CampaignService {
                 campaign.getName(),
                 campaign.getStartDate(),
                 campaign.getEndDate(),
+                campaign.getDefaultDiscountType(),
+                campaign.getDefaultDiscountValue(),
                 products
         );
     }
