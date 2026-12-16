@@ -16,8 +16,9 @@ import jakarta.persistence.Table;
  * A message waiting to be sent to productservice via ActiveMQ (transactional
  * outbox).
  * <p>
- * The message is saved in the same database transaction as the order change,
- * so no event is lost if the broker is down. A publisher later sends
+ * The message is saved in the same database transaction as the change it is
+ * about (e.g. a purchase order that has arrived), so no event is lost if the
+ * broker is down. The {@link se.yrgo.orderservice.messaging.OutboxRelay} later sends
  * {@link OutboxStatus#PENDING} messages and marks them as
  * {@link OutboxStatus#SENT}. After {@value #MAX_ATTEMPTS} failed attempts
  * the message is marked {@link OutboxStatus#FAILED} and no longer retried.
@@ -36,13 +37,13 @@ public class Outbox {
     private Long id;
 
     /**
-     * The type of the event that is sent to productservice, e.g. "stock.received".
+     * The type of the event that is sent to productservice, e.g. "StockReceived".
      */
     @Column(nullable = false)
     private String eventType;
 
     /**
-     * Id of the order the event is about.
+     * Business id of what the event is about, e.g. the purchase order number.
      */
     @Column(nullable = false)
     private String aggregateId;
@@ -53,9 +54,11 @@ public class Outbox {
     @Column(nullable = false, columnDefinition = "TEXT")
     private String payload;
 
+    /** When the message was created. The relay sends the oldest first. */
     @Column(nullable = false, updatable = false)
     private Instant createdAt = Instant.now();
 
+    /** Current status, see {@link OutboxStatus}. */
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private OutboxStatus status = OutboxStatus.PENDING;
@@ -72,9 +75,18 @@ public class Outbox {
     @Column(nullable = false)
     private int attempts = 0;
 
+    /** Used by JPA only. */
     protected Outbox() {
     }
 
+    /**
+     * Creates a new {@link OutboxStatus#PENDING} message.
+     *
+     * @param eventType   the type of the event, e.g. "StockReceived"
+     * @param aggregateId business id of what the event is about
+     * @param payload     the message body as JSON
+     * @throws NullPointerException if any argument is {@code null}
+     */
     public Outbox(String eventType, String aggregateId, String payload) {
         this.eventType = Objects.requireNonNull(eventType);
         this.aggregateId = Objects.requireNonNull(aggregateId);
@@ -113,6 +125,11 @@ public class Outbox {
         }
     }
 
+    /**
+     * Returns how many failed attempts are allowed before a message is marked {@link OutboxStatus#FAILED}.
+     *
+     * @return the maximum number of send attempts
+     */
     public static int getMaxAttempts() {
         return MAX_ATTEMPTS;
     }
