@@ -228,10 +228,14 @@ dialog::backdrop { background: #1c2016ad; }
 .campaign-default-discount legend { font-weight: 700; }
 .campaign-record-scroll { max-height: 45rem; overflow-y: auto; margin-top: 12px; }
 .campaign-records { padding: 0; margin: 0; list-style: none; }
-.campaign-records li { height: 4.5rem; display: flex; flex-direction: column; justify-content: center; padding: 4px 8px; border-top: 1px solid var(--line); }
+.campaign-records li { height: 4.5rem; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 4px 8px; border-top: 1px solid var(--line); }
 .campaign-records li:last-child { border-bottom: 1px solid var(--line); }
-.campaign-records li > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.campaign-records li span { font-size: 13px; color: var(--muted); }
+.campaign-record-info > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.campaign-record-info span { font-size: 13px; color: var(--muted); }
+.campaign-remove-button { padding: 7px 12px; border: 1px solid #8e342b; border-radius: 4px; background: #a33e32; color: white; font: inherit; font-size: 13px; font-weight: 700; }
+.campaign-remove-button:hover:enabled { background: #852d25; }
+.campaign-remove-checkbox { display: flex; align-items: center; gap: 8px; margin-top: 16px; }
+.campaign-remove-checkbox input { width: auto; min-height: auto; padding: 0; accent-color: #676f26; }
 
 .stock-result .add-stock-form { display: flex; align-items: center; gap: 4px; margin: 0; }
 .add-stock-form input { width: 76px; min-height: 36px; padding: 5px 8px; }

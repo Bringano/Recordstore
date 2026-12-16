@@ -7,6 +7,7 @@ import { CatalogSearchResults } from './CatalogSearchResults'
 import { CampaignPage } from './CampaignPage'
 import { CampaignNavigation } from './CampaignNavigation'
 import { CampaignEditPage, CampaignListPage, CampaignOverview } from './CampaignManagement'
+import type { CampaignRemovalConfirmation } from './CampaignRecords'
 import { InStockProducts } from './InStockProducts'
 import { LoginDialog, type Session } from './LoginDialog'
 import { ProductDetails, StockTable } from './ProductDetails'
@@ -30,7 +31,7 @@ function getRoute(): Route {
 
 function App() {
   const [route, setRoute] = useState(getRoute)
-  const [session, setSession] = useState<Session | null>(null)
+  const [session, setSession] = useState<(Session & { skipCampaignRemovalConfirmation?: boolean }) | null>(null)
   const [loginOpen, setLoginOpen] = useState(false)
   const [workspaceKey, setWorkspaceKey] = useState(0)
   const [notice, setNotice] = useState('')
@@ -92,7 +93,13 @@ function App() {
         </nav>
 
         {notice && <p className="error session-notice" role="alert">{notice}</p>}
-        <Workspace key={workspaceKey} route={route} token={session?.token} onLogin={() => setLoginOpen(true)} onExpire={expireSession} />
+        <Workspace key={workspaceKey} route={route} token={session?.token} onLogin={() => setLoginOpen(true)} onExpire={expireSession}
+          removalConfirmation={{
+            skip: session?.skipCampaignRemovalConfirmation ?? false,
+            skipForSession: () => setSession(current => current && current === session
+              ? { ...current, skipCampaignRemovalConfirmation: true }
+              : current),
+          }} />
       </main>
       <footer className="footer shell">
         <span><Disc3 size={15} /> <strong>recordstore®</strong></span>
@@ -108,7 +115,13 @@ function App() {
   )
 }
 
-function Workspace({ route, token, onLogin, onExpire }: { route: Route; token?: string; onLogin: () => void; onExpire: () => void }) {
+function Workspace({ route, token, onLogin, onExpire, removalConfirmation }: {
+  route: Route
+  token?: string
+  onLogin: () => void
+  onExpire: () => void
+  removalConfirmation: CampaignRemovalConfirmation
+}) {
   const { pathname, campaignId } = route
   const campaignProps = { token, onLogin, onExpire }
   const isCampaignProducts = pathname === '/kampanjer/skivor'
@@ -238,7 +251,7 @@ function Workspace({ route, token, onLogin, onExpire }: { route: Route; token?: 
       {pathname === '/kampanjer' && <CampaignOverview />}
       {pathname === '/kampanjer/redigera' && <CampaignListPage {...campaignProps} />}
       {pathname.startsWith('/kampanjer/redigera/') && (campaignId
-        ? <CampaignEditPage key={campaignId} campaignId={campaignId} {...campaignProps} />
+        ? <CampaignEditPage key={campaignId} campaignId={campaignId} removalConfirmation={removalConfirmation} {...campaignProps} />
         : <p className="error" role="alert">Kampanj-ID:t är ogiltigt.</p>)}
       <div hidden={!isCampaignProducts}>
         <CampaignPage key={campaignFormId ?? 'new'} initialCampaignId={campaignFormId} {...campaignProps} />

@@ -35,7 +35,7 @@ export class ApiError extends Error {
   }
 }
 
-async function fetchApi(path: string, method: 'GET' | 'POST' | 'PUT' | 'PATCH', token?: string, body?: object, signal?: AbortSignal): Promise<Response> {
+async function fetchApi(path: string, method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', token?: string, body?: object, signal?: AbortSignal): Promise<Response> {
   const headers = new Headers({ Accept: 'application/json' })
   if (token) headers.set('Authorization', 'Bearer ' + token)
   if (body) headers.set('Content-Type', 'application/json')
@@ -166,6 +166,10 @@ export async function addCampaignProducts(id: number, products: CampaignInput['p
   const updated = await request<Campaign>(`${campaignsPath}/${id}/products`, 'POST', token, { products })
   if (updated.id !== id) throw new Error('Product Service returned a different campaign ID')
   return updated
+}
+
+export async function removeCampaignProduct(campaignId: number, productId: number, token: string): Promise<void> {
+  await fetchApi(`${campaignsPath}/${campaignId}/products/${productId}`, 'DELETE', token)
 }
 
 export async function updateCampaign(id: number, campaign: CampaignUpdate, token: string) {

@@ -1,7 +1,8 @@
 import { useCallback, useRef, useState, type FormEvent } from 'react'
 import { ArrowRight, Tag } from 'lucide-react'
-import { ApiError, getAllCampaigns, getCampaign, getProducts, updateCampaign, type Campaign, type CampaignUpdate, type DefaultDiscountType, type DiscountType } from './api'
+import { ApiError, getAllCampaigns, getCampaign, updateCampaign, type Campaign, type CampaignUpdate, type DefaultDiscountType } from './api'
 import { campaignLinks } from './CampaignNavigation'
+import { CampaignRecords, type CampaignRemovalConfirmation } from './CampaignRecords'
 import { useCampaignData } from './useCampaignData'
 
 type CampaignAccess = { token?: string; onLogin: () => void; onExpire: () => void }
@@ -12,12 +13,6 @@ function campaignStatus(campaign: Campaign, today: string) {
   if (campaign.startDate > today) return 'Kommande'
   if (campaign.endDate < today) return 'Avslutad'
   return 'Aktiv'
-}
-
-function campaignDiscount(type: DiscountType, value: number) {
-  if (type === 'PERCENTAGE') return value === 0 ? 'Ingen rabatt' : `${value} % rabatt`
-  if (type === 'FIXED_AMOUNT') return `${value} kr rabatt`
-  return `Kampanjpris ${value} kr`
 }
 
 export function CampaignOverview() {
@@ -62,11 +57,12 @@ export function CampaignListPage({ token, onLogin, onExpire }: CampaignAccess) {
   )
 }
 
-export function CampaignEditPage({ campaignId, token, onLogin, onExpire }: CampaignAccess & { campaignId: number }) {
+export function CampaignEditPage({ campaignId, token, onLogin, onExpire, removalConfirmation }: CampaignAccess & {
+  campaignId: number
+  removalConfirmation: CampaignRemovalConfirmation
+}) {
   const load = useCallback((jwt: string, signal: AbortSignal) => getCampaign(campaignId, jwt, signal), [campaignId])
   const { data: campaign, setData: setCampaign, error, retry } = useCampaignData(load, token, onExpire)
-  const { data: catalog, error: catalogError, retry: retryCatalog } = useCampaignData(getProducts, campaign?.products.length ? token : undefined, onExpire)
-  const productsById = new Map(catalog?.map(product => [product.id, product]))
 
   return (
     <>
@@ -80,35 +76,14 @@ export function CampaignEditPage({ campaignId, token, onLogin, onExpire }: Campa
           </> : !campaign ? <p className="muted" role="status">Hämtar kampanjen…</p>
             : <CampaignDetailsForm campaign={campaign} onExpire={onExpire} onSave={async changes => {
               const saved = await updateCampaign(campaignId, changes, token)
-              setCampaign(saved)
+              setCampaign(current => current ? { ...saved, products: current.products } : current)
               return saved
             }} />}
       </section>
-      {campaign && token && <section className="form-panel results" aria-labelledby="campaign-records-title">
-        <h2 id="campaign-records-title">Skivor i kampanjen</h2>
-        {campaign.products.length === 0 ? <p className="muted">Kampanjen innehåller inga skivor.</p> : <>
-          {catalogError && <>
-            <p className="error" role="alert">Kunde inte hämta titlar och artister från produktkatalogen.</p>
-            <div className="form-actions"><button type="button" className="session-button" onClick={retryCatalog}>Försök igen</button></div>
-          </>}
-          {!catalog && !catalogError && <p className="muted" role="status">Hämtar titlar och artister…</p>}
-          <div className="campaign-record-scroll" role="region" aria-labelledby="campaign-records-title" tabIndex={0}>
-            <ul className="campaign-records">
-              {campaign.products.map(row => {
-                const product = productsById.get(row.productId)
-                const title = product?.albumTitle || `Produkt #${row.productId}`
-                const artist = product?.artists.join(', ')
-                return <li key={row.productId}>
-                  <strong title={title}>{title}</strong>
-                  {artist && <span title={artist}>{artist}</span>}
-                  <span>{campaignDiscount(row.discountType, row.discountValue)}</span>
-                </li>
-              })}
-            </ul>
-          </div>
-        </>}
-        <div className="form-actions"><a className="primary" href={`/kampanjer/skivor?campaignId=${campaign.id}`}>Lägg till skivor <ArrowRight size={17} /></a></div>
-      </section>}
+      {campaign && token && <CampaignRecords campaign={campaign} token={token} onExpire={onExpire}
+        confirmation={removalConfirmation} onRemoved={productId => setCampaign(current => current
+          ? { ...current, products: current.products.filter(row => row.productId !== productId) }
+          : current)} />}
     </>
   )
 }
