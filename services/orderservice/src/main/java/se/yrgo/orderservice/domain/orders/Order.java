@@ -20,11 +20,13 @@ import jakarta.persistence.Table;
 import se.yrgo.orderservice.util.NumberGenerator;
 
 /**
- * Order is a model that represents a customer's order in our application
+ * A customer's order in the record store.
  * <p>
  * Created with status {@link OrderStatus#CREATED} when the customer goes to
- * the checkout
- * then switches to {@link OrderStatus#COMPLETED} when purchased.
+ * the checkout, switches to {@link OrderStatus#CONFIRMED} when the customer
+ * buys, and to {@link OrderStatus#COMPLETED} when the receipt is issued.
+ * A {@code CREATED} order can also be {@link OrderStatus#CANCELLED}.
+ * <p>
  * An order contains one or more {@link OrderLine}s.
  */
 @Entity
@@ -45,6 +47,7 @@ public class Order {
     @Column(nullable = false, unique = true, updatable = false)
     private String orderNumber = NumberGenerator.orderNumber();
 
+    /** Id of the customer in userservice (no JPA relation, it lives in another service). */
     @Column(name = "user_id", nullable = false, updatable = false)
     private Long userId;
 
@@ -54,23 +57,32 @@ public class Order {
     @Column(nullable = false, updatable = false, precision = 12, scale = 2)
     private BigDecimal shippingCost = SHIPPING_COST;
 
+    /** When the order was created. */
     @Column(nullable = false, updatable = false)
     private Instant createdAt = Instant.now();
 
+    /** Current status, see {@link OrderStatus} for the flow. */
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private OrderStatus status = OrderStatus.CREATED;
 
     /**
-     * Lines that represents products in an order.
+     * The products in the order, one line per stock item.
      */
     @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
     @JoinColumn(name = "order_id", nullable = false)
     private List<OrderLine> lines = new ArrayList<>();
 
+    /** Used by JPA only. */
     protected Order() {
     }
 
+    /**
+     * Creates an empty order with status {@link OrderStatus#CREATED}.
+     *
+     * @param userId id of the customer placing the order
+     * @throws NullPointerException if {@code userId} is {@code null}
+     */
     public Order(Long userId) {
         this.userId = Objects.requireNonNull(userId);
     }

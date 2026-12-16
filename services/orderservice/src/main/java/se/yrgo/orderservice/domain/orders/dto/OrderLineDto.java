@@ -5,7 +5,7 @@ import java.time.Instant;
 import java.util.List;
 
 /**
- * An orderline used in {@link OrderDto}.
+ * An order line used in {@link OrderDto}.
  * 
  * @param productId            the id of the product from productservice
  * @param stockItemId          the id of the stockitem from productservice
@@ -19,7 +19,7 @@ import java.util.List;
  * @param mediaCondition       the condition of the record
  * @param sleeveCondition      the condition of the sleeve
  * @param quantity             the amount of copies
- * @param price                the sum of the copies
+ * @param price                price per copy in SEK
  */
 public record OrderLineDto(
                 Long productId,

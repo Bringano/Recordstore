@@ -19,8 +19,7 @@ import jakarta.persistence.OrderColumn;
 
 /**
  * A line in an {@link Order}: one product and how many copies of that product
- * that
- * is being bought.
+ * are being bought.
  * <p>
  * Product details (name, artists, cover, condition, price) are copied from
  * productservice when the line is created, so the order still shows what the
@@ -57,21 +56,26 @@ public class OrderLine {
     @Column(nullable = false, updatable = false)
     private LocalDateTime reservationExpiresAt;
 
+    /** Display name, e.g. "Artist - Album", copied from productservice. */
     @Column(nullable = false, updatable = false)
     private String productName;
 
+    /** The product's article number. May be {@code null}. */
     @Column(updatable = false)
     private String articleNumber;
 
+    /** The album title. May be {@code null}. */
     @Column(updatable = false)
     private String albumTitle;
 
+    /** The artists in display order. */
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "order_line_artists", joinColumns = @JoinColumn(name = "order_line_id"))
     @OrderColumn(name = "position")
     @Column(name = "artist", nullable = false)
     private List<String> artists = new ArrayList<>();
 
+    /** URL to the cover image. May be {@code null}. */
     @Column(updatable = false)
     private String coverImageUrl;
 
@@ -87,6 +91,7 @@ public class OrderLine {
     @Column(updatable = false)
     private String sleeveCondition;
 
+    /** Number of copies, always greater than 0. */
     @Column(nullable = false, updatable = false)
     private int quantity;
 
@@ -97,6 +102,7 @@ public class OrderLine {
     @Column(nullable = false, updatable = false, precision = 12, scale = 2)
     private BigDecimal price;
 
+    /** Used by JPA only. */
     protected OrderLine() {
     }
 

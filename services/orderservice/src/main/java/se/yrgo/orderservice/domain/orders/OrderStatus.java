@@ -2,8 +2,9 @@ package se.yrgo.orderservice.domain.orders;
 
 /**
  * Status of an {@link Order}.
- * The flow: {@link #CREATED} -> {@link #CONFIRMED} -> {@link #COMPLETED}
- * Only a {@code CREATED} order can be {@link #CANCELLED}
+ * <p>
+ * The flow: {@link #CREATED} -&gt; {@link #CONFIRMED} -&gt; {@link #COMPLETED}.
+ * Only a {@code CREATED} order can be {@link #CANCELLED}.
  */
 public enum OrderStatus {
     /**
@@ -12,11 +13,12 @@ public enum OrderStatus {
      */
     CREATED,
     /**
-     * The order is locked. No lines can be added or removed.
+     * The customer has bought the order and the reservations are completed in
+     * productservice. No lines can be added or removed. Shown to the customer.
      */
     CONFIRMED,
     /**
-     * The purchase is done. The order is now shown to the customer.
+     * The receipt has been issued. Shown to the customer.
      */
     COMPLETED,
     /**
