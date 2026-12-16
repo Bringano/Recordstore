@@ -11,10 +11,17 @@ import org.springframework.web.client.RestClient;
 import se.yrgo.orderservice.client.exceptions.ProductNotFoundException;
 import se.yrgo.orderservice.client.exceptions.ProductServiceException;
 
+/** {@link ProductClient} that calls productservice over HTTP with {@link RestClient}. */
 @Component
 public class RestProductClient implements ProductClient {
     private final RestClient restClient;
 
+    /**
+     * Creates the client.
+     *
+     * @param restClient client configured with the productservice URL and a service token,
+     *                   see {@link RestClientConfig}
+     */
     public RestProductClient(RestClient restClient) {
         this.restClient = restClient;
     }
@@ -63,6 +70,13 @@ public class RestProductClient implements ProductClient {
         postReservationAction(reservationId, "cancel");
     }
 
+    /**
+     * Sends a reservation action to productservice.
+     *
+     * @param reservationId id of the reservation
+     * @param action        the action, {@code "complete"} or {@code "cancel"}
+     * @throws IllegalStateException if productservice answers with an error
+     */
     private void postReservationAction(Long reservationId, String action) {
         restClient.post()
                 .uri("/api/reservations/{id}/" + action, reservationId)
@@ -74,6 +88,14 @@ public class RestProductClient implements ProductClient {
                 .toBodilessEntity();
     }
 
+    /**
+     * Turns an error from productservice into an exception.
+     *
+     * @param productId id of the product that was asked for
+     * @param status    the HTTP status productservice answered with
+     * @throws se.yrgo.orderservice.client.exceptions.ProductNotFoundException if the status is 404
+     * @throws se.yrgo.orderservice.client.exceptions.ProductServiceException  for any other error
+     */
     private void handleProductError(Long productId, HttpStatusCode status) {
         if (status.value() == 404) {
             throw new ProductNotFoundException("Product " + productId + " not found");
