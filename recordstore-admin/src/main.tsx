@@ -10,6 +10,7 @@ import { CampaignEditPage, CampaignListPage, CampaignOverview } from './Campaign
 import type { CampaignRemovalConfirmation } from './CampaignRecords'
 import { InStockProducts } from './InStockProducts'
 import { LoginDialog, type Session } from './LoginDialog'
+import { ManualReleaseRegistration } from './ManualReleaseRegistration'
 import { ProductDetails, StockTable } from './ProductDetails'
 import { StockRegistrationWizard } from './StockRegistrationWizard'
 import './styles.css'
@@ -87,7 +88,11 @@ function App() {
         </section>
 
         <nav className="navigation" aria-label="Katalog och lager">
+<<<<<<< Updated upstream
           <a href="/#registrera" aria-current={route.pathname === '/' ? 'page' : undefined}><ArrowDownToLine size={17} />Registrera skivor</a>
+=======
+          <a href="/#registrera" aria-current={route.pathname === '/' || route.pathname === '/registrera/manuellt' ? 'page' : undefined}><ArrowDownToLine size={17} />Registrera skivor</a>
+>>>>>>> Stashed changes
           <a href="/#produkt-lager" aria-current={route.pathname === '/produkt-lager' ? 'page' : undefined}><PackageSearch size={18} />Produkt &amp; lager</a>
           <CampaignNavigation pathname={route.pathname} />
         </nav>
@@ -232,7 +237,11 @@ function Workspace({ route, token, onLogin, onExpire, removalConfirmation }: {
 
   return (
     <>
+<<<<<<< Updated upstream
       <div className="workspace registration-layout" hidden={pathname === '/produkt-lager' || pathname.startsWith('/kampanjer')}>
+=======
+      <div className="workspace registration-layout" hidden={pathname === '/registrera/manuellt' || pathname === '/produkt-lager' || pathname.startsWith('/kampanjer')}>
+>>>>>>> Stashed changes
         <StockRegistrationWizard token={token} onLogin={onLogin} onExpire={onExpire} onStock={(id) => {
           setSearchMode('id')
           setQuery('')
@@ -248,13 +257,21 @@ function Workspace({ route, token, onLogin, onExpire, removalConfirmation }: {
           <p className="muted">Kontrollera format, utgivningsår och utgåvans Discogs-ID innan du registrerar exemplaren. Om utgåvan redan finns används butikens befintliga produkt.</p>
         </aside>
       </div>
+<<<<<<< Updated upstream
+=======
+      {pathname === '/registrera/manuellt' && <ManualReleaseRegistration />}
+>>>>>>> Stashed changes
       {pathname === '/kampanjer' && <CampaignOverview />}
       {pathname === '/kampanjer/redigera' && <CampaignListPage {...campaignProps} />}
       {pathname.startsWith('/kampanjer/redigera/') && (campaignId
         ? <CampaignEditPage key={campaignId} campaignId={campaignId} removalConfirmation={removalConfirmation} {...campaignProps} />
         : <p className="error" role="alert">Kampanj-ID:t är ogiltigt.</p>)}
       <div hidden={!isCampaignProducts}>
+<<<<<<< Updated upstream
         <CampaignPage key={campaignFormId ?? 'new'} initialCampaignId={campaignFormId} {...campaignProps} />
+=======
+        <CampaignPage key={campaignFormId ?? 'new'} initialCampaignId={campaignFormId} visible={isCampaignProducts} {...campaignProps} />
+>>>>>>> Stashed changes
       </div>
       {pathname === '/produkt-lager' && <>
         <div className="workspace">

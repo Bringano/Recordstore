@@ -5,11 +5,12 @@ function Options({ values }: { values: SelectOption[] }) {
   return <>{values.map(([value, name]) => <option key={value} value={value}>{name}</option>)}</>
 }
 
-export function StockRegistrationFields({ existing, albumInfo, onAlbumInfoChange, packagingChoices }: {
+export function StockRegistrationFields({ existing, albumInfo, onAlbumInfoChange, packagingChoices, allowAlbumSelection = true }: {
   existing: boolean
   albumInfo: string
   onAlbumInfoChange: (value: string) => void
   packagingChoices: { packaging: SelectOption[]; packagingProperty: SelectOption[] }
+  allowAlbumSelection?: boolean
 }) {
   const [isNew, setIsNew] = useState(true)
 
@@ -28,7 +29,7 @@ export function StockRegistrationFields({ existing, albumInfo, onAlbumInfoChange
           </select>
         </label>
         <label>Pressning<input name="pressing" maxLength={255} placeholder="Valfritt" /></label>
-        <label>Befintligt album-ID<input name="albumId" type="number" min="1" step="1" max={Number.MAX_SAFE_INTEGER} placeholder="Valfritt" /></label>
+        {allowAlbumSelection && <label>Befintligt album-ID<input name="albumId" type="number" min="1" step="1" max={Number.MAX_SAFE_INTEGER} placeholder="Valfritt" /></label>}
       </fieldset>}
       <label>Albuminformation
         <textarea name="albumInfo" value={albumInfo} onChange={event => onAlbumInfoChange(event.target.value)} rows={4} maxLength={255}

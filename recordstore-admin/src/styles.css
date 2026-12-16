@@ -202,6 +202,9 @@ dialog::backdrop { background: #1c2016ad; }
 
 .campaign-search { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .campaign-search input { flex: 1 1 220px; }
+.campaign-catalog { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); }
+.campaign-search-results { margin-top: 12px; }
+.campaign-search-results .stock-heading h3 { margin-top: 0; }
 .campaign-fields { min-width: 0; border: 0; padding: 0; margin: 0; }
 .existing-campaign { margin-bottom: 16px; }
 .campaign-dates, .campaign-discount { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 10px 14px; align-items: start; }

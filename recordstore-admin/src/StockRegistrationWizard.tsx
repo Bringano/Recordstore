@@ -248,7 +248,10 @@ export function StockRegistrationWizard({ token, onLogin, onExpire, onStock }: {
                 </label>
               </fieldset>
             )}
-            <div className="form-actions"><button className="primary" disabled={busy}>{busy ? 'Hämtar…' : mode === 'id' ? 'Hämta utgåva' : 'Sök utgåvor'} <ArrowRight size={17} /></button></div>
+            <div className="form-actions wizard-actions">
+              <button className="primary" disabled={busy}>{busy ? 'Hämtar…' : mode === 'id' ? 'Hämta utgåva' : 'Sök utgåvor'} <ArrowRight size={17} /></button>
+              <a className="session-button" href="/registrera/manuellt">Registrera manuellt</a>
+            </div>
           </form>}
           {step === 1 && <form onSubmit={choose}>
             {matches ? (
@@ -266,6 +269,7 @@ export function StockRegistrationWizard({ token, onLogin, onExpire, onStock }: {
             <div className="form-actions wizard-actions">
               <button type="button" className="session-button" disabled={busy} onClick={back}>Tillbaka</button>
               <button className="primary" disabled={busy || Boolean(matches && !selectedId)}>{busy ? 'Hämtar…' : 'Fortsätt'} <ArrowRight size={17} /></button>
+              <a className="session-button" href="/registrera/manuellt">Registrera manuellt</a>
             </div>
           </form>}
           {step === 2 && release && <form onSubmit={register}>
