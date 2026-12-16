@@ -40,83 +40,88 @@ public class CampaignService {
         this.musicProductRepository = musicProductRepository;
     }
 
+
     @Transactional
     public CampaignResponse createCampaign(CreateCampaignRequest request) {
 
         // Validate campaign information
         validateCampaignRequest(request);
 
+        validateDefaultDiscount(
+                request.defaultDiscountType(),
+                request.defaultDiscountValue()
+        );
+
         // Create campaign
         Campaign campaign = new Campaign();
         campaign.setName(request.name());
         campaign.setStartDate(request.startDate());
         campaign.setEndDate(request.endDate());
+        campaign.setDefaultDiscountType(request.defaultDiscountType());
+        campaign.setDefaultDiscountValue(request.defaultDiscountValue());
 
         campaign = campaignRepository.save(campaign);
 
-        // Create campaign products
-        List<CampaignProduct> campaignProducts = new ArrayList<>();
-        Set<Long> addedProductIds = new HashSet<>();
+        // Create campaign products (optional)
+        if (request.products() != null && !request.products().isEmpty()) {
 
-        for (CampaignProductRequest item : request.products()) {
+            List<CampaignProduct> campaignProducts = new ArrayList<>();
+            Set<Long> addedProductIds = new HashSet<>();
 
-            if (item == null || item.productId() == null) {
-                throw new IllegalArgumentException("Product ID is required");
+            for (CampaignProductRequest item : request.products()) {
+
+                // Validate product ID
+                if (item == null || item.productId() == null) {
+                    throw new ResponseStatusException(
+                            HttpStatus.BAD_REQUEST,
+                            "Product ID is required"
+                    );
+                }
+
+                // Prevent duplicate products
+                if (!addedProductIds.add(item.productId())) {
+                    throw new ResponseStatusException(
+                            HttpStatus.BAD_REQUEST,
+                            "Product appears more than once in campaign"
+                    );
+                }
+
+                // Validate discount
+                try {
+                    validateDiscount(item);
+                } catch (IllegalArgumentException ex) {
+                    throw new ResponseStatusException(
+                            HttpStatus.BAD_REQUEST,
+                            ex.getMessage(),
+                            ex
+                    );
+                }
+
+                // Find product
+                MusicProduct product = musicProductRepository
+                        .findById(item.productId())
+                        .orElseThrow(() -> new ResponseStatusException(
+                                HttpStatus.NOT_FOUND,
+                                "Product not found: " + item.productId()
+                        ));
+
+                // Create campaign-product connection
+                CampaignProduct campaignProduct = new CampaignProduct();
+                campaignProduct.setCampaign(campaign);
+                campaignProduct.setProduct(product);
+                campaignProduct.setDiscountType(item.discountType());
+                campaignProduct.setDiscountValue(item.discountValue());
+
+                campaignProducts.add(campaignProduct);
             }
 
-            if (!addedProductIds.add(item.productId())) {
-                throw new IllegalArgumentException(
-                        "Product appears more than once in campaign");
-            }
-
-
-            validateDiscount(item);
-
-            MusicProduct product = musicProductRepository
-                    .findById(item.productId())
-                    .orElseThrow(() -> new IllegalArgumentException(
-                            "Product not found: " + item.productId()));
-
-            CampaignProduct campaignProduct = new CampaignProduct();
-            campaignProduct.setCampaign(campaign);
-            campaignProduct.setProduct(product);
-            campaignProduct.setDiscountType(item.discountType());
-            campaignProduct.setDiscountValue(item.discountValue());
-
-            campaignProducts.add(campaignProduct);
+            // Save all campaign-product connections
+            campaignProductRepository.saveAll(campaignProducts);
         }
-
-        DiscountType type = request.defaultDiscountType();
-        Integer value = request.defaultDiscountValue();
-
-        if ((type == null) != (value == null)) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "Discount type and value must both be provided or null"
-            );
-        }
-
-        if (type != null) {
-            if (type != DiscountType.PERCENTAGE
-                    && type != DiscountType.FIXED_AMOUNT) {
-                throw new ResponseStatusException(
-                        HttpStatus.BAD_REQUEST,
-                        "Invalid default discount type"
-                );
-            }
-
-            if (value < 0 || (type == DiscountType.PERCENTAGE && value > 100)) {
-                throw new ResponseStatusException(
-                        HttpStatus.BAD_REQUEST,
-                        "Invalid default discount value"
-                );
-            }
-        }
-
-        campaignProductRepository.saveAll(campaignProducts);
 
         return toResponse(campaign);
     }
+
 
 
     @Transactional(readOnly = true)
@@ -194,38 +199,18 @@ public class CampaignService {
             );
         }
 
-        DiscountType type = request.defaultDiscountType();
-        Integer value = request.defaultDiscountValue();
+        validateDefaultDiscount(
+                request.defaultDiscountType(),
+                request.defaultDiscountValue()
+        );
 
-        if ((type == null) != (value == null)) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "Discount type and value must both be provided or null"
-            );
-        }
-
-        if (type != null) {
-            if (type != DiscountType.PERCENTAGE
-                    && type != DiscountType.FIXED_AMOUNT) {
-                throw new ResponseStatusException(
-                        HttpStatus.BAD_REQUEST,
-                        "Invalid default discount type"
-                );
-            }
-
-            if (value < 0 || (type == DiscountType.PERCENTAGE && value > 100)) {
-                throw new ResponseStatusException(
-                        HttpStatus.BAD_REQUEST,
-                        "Invalid default discount value"
-                );
-            }
-        }
 
         campaign.setName(request.name());
         campaign.setStartDate(request.startDate());
         campaign.setEndDate(request.endDate());
-        campaign.setDefaultDiscountType(type);
-        campaign.setDefaultDiscountValue(value);
+        campaign.setDefaultDiscountType(request.defaultDiscountType());
+        campaign.setDefaultDiscountValue(request.defaultDiscountValue());
+
 
         return toResponse(campaign);
     }
@@ -454,10 +439,33 @@ public class CampaignService {
             throw new IllegalArgumentException(
                     "End date cannot be before start date");
         }
+    }
 
-        if (request.products() == null || request.products().isEmpty()) {
-            throw new IllegalArgumentException(
-                    "Campaign must contain at least one product");
+    private void validateDefaultDiscount(DiscountType type, Integer value) {
+
+        if ((type == null) != (value == null)) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Discount type and value must both be provided or null"
+            );
+        }
+
+        if (type != null) {
+            if (type != DiscountType.PERCENTAGE
+                    && type != DiscountType.FIXED_AMOUNT) {
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "Invalid default discount type"
+                );
+            }
+
+            if (value < 0 ||
+                    (type == DiscountType.PERCENTAGE && value > 100)) {
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "Invalid default discount value"
+                );
+            }
         }
     }
 }
