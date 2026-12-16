@@ -1,35 +1,59 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent, type MouseEvent } from 'react'
 import { createRoot } from 'react-dom/client'
-import { ArrowDownToLine, ArrowUpRight, Disc3, LockKeyhole, LogIn, LogOut, PackageSearch, Search, Tag } from 'lucide-react'
+import { ArrowDownToLine, ArrowUpRight, Disc3, LockKeyhole, LogIn, LogOut, PackageSearch, Search } from 'lucide-react'
 import { ApiError, describeError, getProduct, getStock, registerMusicStock, updateAlbumInfo, type Product, type Stock, type StockInput } from './api'
 import { positiveId } from './ids'
 import { CatalogSearchResults } from './CatalogSearchResults'
 import { CampaignPage } from './CampaignPage'
+import { CampaignNavigation } from './CampaignNavigation'
+import { CampaignEditPage, CampaignListPage, CampaignOverview } from './CampaignManagement'
 import { InStockProducts } from './InStockProducts'
 import { LoginDialog, type Session } from './LoginDialog'
 import { ProductDetails, StockTable } from './ProductDetails'
 import { StockRegistrationWizard } from './StockRegistrationWizard'
 import './styles.css'
 
-type View = 'import' | 'stock' | 'campaign'
-function getView(): View {
-  const { hash, pathname } = window.location
-  if (hash === '#kampanjer' || (!hash && /^\/kampanjer\/?$/.test(pathname))) return 'campaign'
-  return (hash ? hash === '#produkt-lager' : /^\/produkt-lager\/?$/.test(pathname)) ? 'stock' : 'import'
+type Route = { pathname: string; campaignId: number | null }
+
+function getRoute(): Route {
+  const { hash, pathname, search } = window.location
+  if (hash === '#registrera') return { pathname: '/', campaignId: null }
+  if (hash === '#produkt-lager') return { pathname: '/produkt-lager', campaignId: null }
+  const path = hash === '#kampanjer' ? '/kampanjer' : pathname.replace(/\/$/, '') || '/'
+  if (path === '/kampanjer/skivor') {
+    return { pathname: path, campaignId: positiveId(new URLSearchParams(search).get('campaignId') ?? '') }
+  }
+  const editId = path.match(/^\/kampanjer\/redigera\/(\d+)$/)?.[1]
+  if (editId) return { pathname: path, campaignId: positiveId(editId) }
+  return { pathname: path, campaignId: null }
 }
 
 function App() {
-  const [view, setView] = useState<View>(getView)
+  const [route, setRoute] = useState(getRoute)
   const [session, setSession] = useState<Session | null>(null)
   const [loginOpen, setLoginOpen] = useState(false)
   const [workspaceKey, setWorkspaceKey] = useState(0)
   const [notice, setNotice] = useState('')
 
   useEffect(() => {
-    const updateView = () => setView(getView())
+    const updateView = () => setRoute(getRoute())
     window.addEventListener('hashchange', updateView)
-    return () => window.removeEventListener('hashchange', updateView)
+    window.addEventListener('popstate', updateView)
+    return () => {
+      window.removeEventListener('hashchange', updateView)
+      window.removeEventListener('popstate', updateView)
+    }
   }, [])
+
+  function navigate(event: MouseEvent<HTMLElement>) {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    const link = event.target instanceof Element ? event.target.closest('a') : null
+    if (!link || link.origin !== window.location.origin || link.target || link.hasAttribute('download')) return
+    event.preventDefault()
+    if (link.href !== window.location.href) window.history.pushState(null, '', link.href)
+    setRoute(getRoute())
+    window.scrollTo(0, 0)
+  }
 
   const endSession = useCallback((expired = false) => {
     setSession(null)
@@ -42,7 +66,7 @@ function App() {
     <>
       <header className="top">
         <div className="top-inner">
-          <a className="brand" href="#registrera" aria-label="Recordstore, registrera utgåva">
+          <a className="brand" href="/#registrera" onClick={navigate} aria-label="Recordstore, registrera utgåva">
             <Disc3 size={27} strokeWidth={2.2} /><span>recordstore<span className="registered">®</span></span>
           </a>
           <span className="header-label">BUTIKSADMIN</span>
@@ -51,7 +75,7 @@ function App() {
           </button>
         </div>
       </header>
-      <main className="shell">
+      <main className="shell" onClick={navigate}>
         <section className="hero">
           <div className="hero-art" />
           <div className="hero-copy">
@@ -62,13 +86,13 @@ function App() {
         </section>
 
         <nav className="navigation" aria-label="Katalog och lager">
-          <a href="#registrera" aria-current={view === 'import' ? 'page' : undefined}><ArrowDownToLine size={17} />Registrera skivor</a>
-          <a href="#produkt-lager" aria-current={view === 'stock' ? 'page' : undefined}><PackageSearch size={18} />Produkt &amp; lager</a>
-          <a href="#kampanjer" aria-current={view === 'campaign' ? 'page' : undefined}><Tag size={17} />Kampanjer</a>
+          <a href="/#registrera" aria-current={route.pathname === '/' ? 'page' : undefined}><ArrowDownToLine size={17} />Registrera skivor</a>
+          <a href="/#produkt-lager" aria-current={route.pathname === '/produkt-lager' ? 'page' : undefined}><PackageSearch size={18} />Produkt &amp; lager</a>
+          <CampaignNavigation pathname={route.pathname} />
         </nav>
 
         {notice && <p className="error session-notice" role="alert">{notice}</p>}
-        <Workspace key={workspaceKey} view={view} token={session?.token} onLogin={() => setLoginOpen(true)} onExpire={expireSession} />
+        <Workspace key={workspaceKey} route={route} token={session?.token} onLogin={() => setLoginOpen(true)} onExpire={expireSession} />
       </main>
       <footer className="footer shell">
         <span><Disc3 size={15} /> <strong>recordstore®</strong></span>
@@ -84,7 +108,15 @@ function App() {
   )
 }
 
-function Workspace({ view, token, onLogin, onExpire }: { view: View; token?: string; onLogin: () => void; onExpire: () => void }) {
+function Workspace({ route, token, onLogin, onExpire }: { route: Route; token?: string; onLogin: () => void; onExpire: () => void }) {
+  const { pathname, campaignId } = route
+  const campaignProps = { token, onLogin, onExpire }
+  const isCampaignProducts = pathname === '/kampanjer/skivor'
+  const [lastCampaignId, setLastCampaignId] = useState<number | null>(null)
+  useEffect(() => {
+    if (isCampaignProducts) setLastCampaignId(campaignId)
+  }, [isCampaignProducts, campaignId])
+  const campaignFormId = isCampaignProducts ? campaignId : lastCampaignId
   const [searchMode, setSearchMode] = useState<'id' | 'name'>('id')
   const [productId, setProductId] = useState('')
   const [searchText, setSearchText] = useState('')
@@ -187,7 +219,7 @@ function Workspace({ view, token, onLogin, onExpire }: { view: View; token?: str
 
   return (
     <>
-      <div className="workspace registration-layout" hidden={view !== 'import'}>
+      <div className="workspace registration-layout" hidden={pathname === '/produkt-lager' || pathname.startsWith('/kampanjer')}>
         <StockRegistrationWizard token={token} onLogin={onLogin} onExpire={onExpire} onStock={(id) => {
           setSearchMode('id')
           setQuery('')
@@ -203,10 +235,15 @@ function Workspace({ view, token, onLogin, onExpire }: { view: View; token?: str
           <p className="muted">Kontrollera format, utgivningsår och utgåvans Discogs-ID innan du registrerar exemplaren. Om utgåvan redan finns används butikens befintliga produkt.</p>
         </aside>
       </div>
-      <div hidden={view !== 'campaign'}>
-        <CampaignPage token={token} onLogin={onLogin} onExpire={onExpire} />
+      {pathname === '/kampanjer' && <CampaignOverview />}
+      {pathname === '/kampanjer/redigera' && <CampaignListPage {...campaignProps} />}
+      {pathname.startsWith('/kampanjer/redigera/') && (campaignId
+        ? <CampaignEditPage key={campaignId} campaignId={campaignId} {...campaignProps} />
+        : <p className="error" role="alert">Kampanj-ID:t är ogiltigt.</p>)}
+      <div hidden={!isCampaignProducts}>
+        <CampaignPage key={campaignFormId ?? 'new'} initialCampaignId={campaignFormId} {...campaignProps} />
       </div>
-      {view === 'stock' && <>
+      {pathname === '/produkt-lager' && <>
         <div className="workspace">
           <section className="form-panel" aria-labelledby="stock-form-heading">
             <span className="section-icon"><PackageSearch size={22} /></span>

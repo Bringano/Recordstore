@@ -1,50 +1,31 @@
-import { useEffect, useState } from 'react'
-import { ApiError, getActiveCampaigns, type Campaign } from './api'
+import type { Campaign } from './api'
 
-export function ExistingCampaignSelect({ token, value, onChange, onExpire }: {
-  token: string
-  value: Campaign | null
-  onChange: (campaign: Campaign | null) => void
-  onExpire: () => void
+export function ExistingCampaignSelect({ campaigns, failed, campaignId, onChange, onRetry }: {
+  campaigns: Campaign[] | null
+  failed: boolean
+  campaignId: number | null
+  onChange: (id: number | null) => void
+  onRetry: () => void
 }) {
-  const [campaigns, setCampaigns] = useState<Campaign[] | null>(null)
-  const [failed, setFailed] = useState(false)
-  const [attempt, setAttempt] = useState(0)
-  const loading = campaigns === null && !failed
-
-  useEffect(() => {
-    const request = new AbortController()
-    getActiveCampaigns(token, request.signal).then(result => {
-      if (request.signal.aborted) return
-      setCampaigns(result.sort((a, b) => a.name.localeCompare(b.name, 'sv')))
-    }).catch(failure => {
-      if (request.signal.aborted) return
-      if (failure instanceof ApiError && failure.status === 401) onExpire()
-      else setFailed(true)
-    })
-    return () => request.abort()
-  }, [token, onExpire, attempt])
+  const unavailable = campaignId !== null && !campaigns?.some(campaign => campaign.id === campaignId)
 
   return (
     <div className="existing-campaign">
       <label htmlFor="existing-campaign">Lägg till i befintlig kampanj</label>
-      <select id="existing-campaign" value={value?.id ?? ''} disabled={!campaigns?.length}
-        onChange={event => onChange(campaigns?.find(campaign => campaign.id === Number(event.target.value)) ?? null)}>
+      <select id="existing-campaign" value={campaignId ?? ''} disabled={campaignId === null && !campaigns?.length}
+        onChange={event => onChange(event.target.value ? Number(event.target.value) : null)}>
         <option value="">Skapa ny kampanj</option>
+        {unavailable && <option value={campaignId}>Kampanj #{campaignId}</option>}
         {campaigns?.map(campaign => (
-          <option key={campaign.id} value={campaign.id}>
-            {campaign.name} ({campaign.startDate} – {campaign.endDate})
-          </option>
+          <option key={campaign.id} value={campaign.id}>{campaign.name} ({campaign.startDate} – {campaign.endDate})</option>
         ))}
       </select>
-      {loading && <p className="campaign-date-hint" role="status">Hämtar pågående kampanjer…</p>}
-      {campaigns?.length === 0 && <p className="campaign-date-hint" role="status">Det finns inga pågående kampanjer.</p>}
+      {campaigns === null && !failed && <p className="campaign-date-hint" role="status">Hämtar pågående kampanjer…</p>}
+      {campaigns && unavailable && <p className="campaign-date-hint" role="status">Den förvalda kampanjen är inte pågående. Välj en annan kampanj.</p>}
+      {campaigns?.length === 0 && !unavailable && <p className="campaign-date-hint" role="status">Det finns inga pågående kampanjer.</p>}
       {failed && <>
         <p className="error" role="alert">Kunde inte hämta pågående kampanjer.</p>
-        <button type="button" className="session-button" onClick={() => {
-          setFailed(false)
-          setAttempt(previous => previous + 1)
-        }}>Försök igen</button>
+        <button type="button" className="session-button" onClick={onRetry}>Försök igen</button>
       </>}
     </div>
   )

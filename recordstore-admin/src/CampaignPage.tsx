@@ -1,16 +1,23 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { ArrowRight, LockKeyhole, Search, Tag } from 'lucide-react'
-import { addCampaignProducts, ApiError, createCampaign, type Campaign, type CampaignInput, type DiscountType, type Product } from './api'
+import { addCampaignProducts, ApiError, createCampaign, getActiveCampaigns, type CampaignInput, type DiscountType, type Product } from './api'
 import { CatalogSearchResults } from './CatalogSearchResults'
 import { ExistingCampaignSelect } from './ExistingCampaignSelect'
+import { useCampaignData } from './useCampaignData'
 
 type DiscountChoice = DiscountType | 'none'
 
-interface CampaignProduct {
-  product: Product
+interface DiscountDraft {
   discountType: DiscountChoice
   value: string
 }
+
+interface CampaignProduct {
+  product: Product
+  discount?: DiscountDraft
+}
+
+const noDiscount: DiscountDraft = { discountType: 'none', value: '' }
 
 type SavedCampaign =
   | { id: number; name: string }
@@ -37,7 +44,7 @@ function campaignError(failure: unknown, addingProducts: boolean) {
         }
       }
       if (failure.status === 404 || failure.status === 405) {
-        return `Product Service kunde inte ta emot kampanjtillägget (HTTP ${failure.status}). Kontrollera att den körda versionen stöder PUT /api/campaigns/{id}/products.`
+        return `Product Service kunde inte ta emot kampanjtillägget (HTTP ${failure.status}). Kontrollera att den körda versionen stöder POST /api/campaigns/{id}/products.`
       }
       if (failure.status === 409) {
         return 'Kampanjen är inte längre aktiv eller så ingår en av skivorna redan. Ladda om sidan för att hämta aktuella kampanjuppgifter.'
@@ -51,24 +58,33 @@ function campaignError(failure: unknown, addingProducts: boolean) {
   return 'Det gick inte att bekräfta att kampanjen sparades. Kontrollera om den skapades innan du försöker igen.'
 }
 
-export function CampaignPage({ token, onLogin, onExpire }: {
+export function CampaignPage({ token, onLogin, onExpire, initialCampaignId }: {
   token?: string
   onLogin: () => void
   onExpire: () => void
+  initialCampaignId: number | null
 }) {
   const [searchText, setSearchText] = useState('')
   const [query, setQuery] = useState('')
   const [startDate, setStartDate] = useState('')
   const [products, setProducts] = useState<CampaignProduct[]>([])
-  const [existingCampaign, setExistingCampaign] = useState<Campaign | null>(null)
+  const [campaignId, setCampaignId] = useState(initialCampaignId)
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState<SavedCampaign | null>(null)
   const [error, setError] = useState('')
   const inFlight = useRef(false)
+  const campaignListToken = products.length > 0 || campaignId !== null ? token : undefined
+  const { data: activeCampaigns, setData: setActiveCampaigns, error: campaignListError, retry } = useCampaignData(getActiveCampaigns, campaignListToken, onExpire)
+  const campaigns = activeCampaigns?.slice().sort((a, b) => a.name.localeCompare(b.name, 'sv')) ?? null
+  const existingCampaign = campaigns?.find(campaign => campaign.id === campaignId)
+  const addingToExisting = campaignId !== null
+  const defaultDiscount: DiscountDraft = existingCampaign?.defaultDiscountType && existingCampaign.defaultDiscountValue != null
+    ? { discountType: existingCampaign.defaultDiscountType, value: String(existingCampaign.defaultDiscountValue) }
+    : noDiscount
   const selectedIds = new Set(products.map(row => row.product.id))
-  const existingProductIds = new Set(existingCampaign?.products.map(product => product.productId))
-  const productsToSave = products.filter(row => !existingProductIds.has(row.product.id))
-  const alreadyIncluded = products.filter(row => existingProductIds.has(row.product.id))
+  const existingProducts = new Map(existingCampaign?.products.map(product => [product.productId, product]))
+  const productsToSave = products.filter(row => !existingProducts.has(row.product.id))
+  const alreadyIncluded = products.filter(row => existingProducts.has(row.product.id))
   const alreadyIncludedCount = alreadyIncluded.length
 
   function search(event: FormEvent<HTMLFormElement>) {
@@ -80,23 +96,23 @@ export function CampaignPage({ token, onLogin, onExpire }: {
   function addProduct(product: Product) {
     setProducts(rows => rows.some(row => row.product.id === product.id)
       ? rows
-      : [...rows, { product, discountType: 'none', value: '' }])
+      : [...rows, { product }])
     setError('')
   }
 
-  function changeDiscount(id: number, discount: Pick<CampaignProduct, 'discountType' | 'value'>) {
-    setProducts(rows => rows.map(row => row.product.id === id ? { ...row, ...discount } : row))
+  function changeDiscount(id: number, discount: DiscountDraft) {
+    setProducts(rows => rows.map(row => row.product.id === id ? { ...row, discount } : row))
   }
 
   function removeProduct(id: number) {
     setProducts(rows => rows.filter(row => row.product.id !== id))
-    if (products.length === 1) setExistingCampaign(null)
+    if (products.length === 1 && initialCampaignId === null) setCampaignId(null)
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!token) return onLogin()
-    if (inFlight.current) return
+    if (inFlight.current || (addingToExisting && !existingCampaign)) return
 
     const form = event.currentTarget
     const fields = new FormData(form)
@@ -116,25 +132,30 @@ export function CampaignPage({ token, onLogin, onExpire }: {
     inFlight.current = true
     setSaving(true)
     try {
-      const campaignProducts: CampaignInput['products'] = productsToSave.map(({ product, discountType, value }) => ({
-        productId: product.id,
-        discountType: discountType === 'none' ? 'PERCENTAGE' : discountType,
-        discountValue: discountType === 'none' ? 0 : Number(value),
-      }))
+      const campaignProducts: CampaignInput['products'] = productsToSave.map(({ product, discount }) => {
+        const { discountType, value } = discount ?? defaultDiscount
+        return {
+          productId: product.id,
+          discountType: discountType === 'none' ? 'PERCENTAGE' : discountType,
+          discountValue: discountType === 'none' ? 0 : Number(value),
+        }
+      })
 
       if (existingCampaign) {
-        const { name } = await addCampaignProducts(existingCampaign.id, campaignProducts, token)
+        const updated = await addCampaignProducts(existingCampaign.id, campaignProducts, token)
         setSaved({
-          name,
+          name: updated.name,
           addedCount: campaignProducts.length,
           alreadyIncluded: alreadyIncluded.map(({ product }) => ({ id: product.id, albumTitle: product.albumTitle })),
         })
-        setExistingCampaign(null)
+        setActiveCampaigns(current => current?.map(campaign => campaign.id === updated.id ? updated : campaign) ?? null)
+        setCampaignId(initialCampaignId)
       } else {
         const { id } = await createCampaign({ name, startDate, endDate, products: campaignProducts }, token)
         setSaved({ id, name })
         form.reset()
         setStartDate('')
+        retry()
       }
       setProducts([])
       setSearchText('')
@@ -172,12 +193,12 @@ export function CampaignPage({ token, onLogin, onExpire }: {
         <h2 id="campaign-details-heading">Kampanjuppgifter</h2>
         <form onSubmit={submit}>
           <fieldset disabled={saving} className="campaign-fields">
-            {token && products.length > 0 && <ExistingCampaignSelect token={token} value={existingCampaign} onExpire={onExpire} onChange={campaign => {
-              setExistingCampaign(campaign)
+            {token && (products.length > 0 || campaignId !== null) && <ExistingCampaignSelect campaigns={campaigns} failed={Boolean(campaignListError)} campaignId={campaignId} onRetry={retry} onChange={id => {
+              setCampaignId(id)
               setSaved(null)
               setError('')
             }} />}
-            <fieldset className="campaign-fields" hidden={Boolean(existingCampaign)} disabled={Boolean(existingCampaign)}>
+            <fieldset className="campaign-fields" hidden={addingToExisting} disabled={addingToExisting}>
               <div className="campaign-dates">
                 <label>Kampanjnamn<input name="name" required /></label>
                 <label>Startdatum<input name="startDate" type="date" value={startDate} onChange={event => setStartDate(event.target.value)} max="9999-12-31" required /></label>
@@ -191,40 +212,46 @@ export function CampaignPage({ token, onLogin, onExpire }: {
             <h3>Valda skivor</h3>
             {products.length === 0 && <p className="muted">Sök i katalogen för att lägga till skivor.</p>}
             {products.length > 0 && <ul className="campaign-products">
-              {products.map(({ product, discountType, value }) => (
-                <li key={product.id}>
-                  <fieldset className="campaign-fields">
-                    <legend>{product.albumTitle}</legend>
-                    <p className="muted">{[product.artists.join(', '), '#' + product.id].filter(Boolean).join(' · ')}</p>
-                    {existingProductIds.has(product.id) && <p className="muted">Skivan ingår redan i den valda kampanjen.</p>}
-                    <div className="campaign-discount">
-                      <label>Rabatt
-                        <select value={discountType} disabled={existingProductIds.has(product.id)} onChange={event => changeDiscount(product.id, { discountType: event.target.value as DiscountChoice, value: '' })}>
-                          <option value="none">Ingen rabatt</option>
-                          <option value="PERCENTAGE">Procent</option>
-                          <option value="FIXED_AMOUNT">Kronor rabatt</option>
-                          <option value="FIXED_PRICE">Fast kampanjpris</option>
-                        </select>
-                      </label>
-                      {discountType !== 'none' && <label>{discountLabels[discountType]}
-                        <input type="number" min="0" max={discountType === 'PERCENTAGE' ? 100 : 2147483647} step="1" value={value}
-                          disabled={existingProductIds.has(product.id)} onChange={event => changeDiscount(product.id, { discountType, value: event.target.value })} required />
-                      </label>}
-                      <button type="button" className="session-button" aria-label={'Ta bort ' + product.albumTitle + ' (#' + product.id + ')'}
-                        onClick={() => removeProduct(product.id)}>Ta bort</button>
-                    </div>
-                  </fieldset>
-                </li>
-              ))}
+              {products.map(({ product, discount }) => {
+                const existing = existingProducts.get(product.id)
+                const { discountType, value } = existing
+                  ? { discountType: existing.discountType, value: String(existing.discountValue) }
+                  : discount ?? defaultDiscount
+                return (
+                  <li key={product.id}>
+                    <fieldset className="campaign-fields">
+                      <legend>{product.albumTitle}</legend>
+                      <p className="muted">{[product.artists.join(', '), '#' + product.id].filter(Boolean).join(' · ')}</p>
+                      {existing && <p className="muted">Skivan ingår redan i den valda kampanjen.</p>}
+                      <div className="campaign-discount">
+                        <label>Rabatt
+                          <select value={discountType} disabled={Boolean(existing)} onChange={event => changeDiscount(product.id, { discountType: event.target.value as DiscountChoice, value: '' })}>
+                            <option value="none">Ingen rabatt</option>
+                            <option value="PERCENTAGE">Procent</option>
+                            <option value="FIXED_AMOUNT">Kronor rabatt</option>
+                            <option value="FIXED_PRICE">Fast kampanjpris</option>
+                          </select>
+                        </label>
+                        {discountType !== 'none' && <label>{discountLabels[discountType]}
+                          <input type="number" min="0" max={discountType === 'PERCENTAGE' ? 100 : 2147483647} step="1" value={value}
+                            disabled={Boolean(existing)} onChange={event => changeDiscount(product.id, { discountType, value: event.target.value })} required />
+                        </label>}
+                        <button type="button" className="session-button" aria-label={'Ta bort ' + product.albumTitle + ' (#' + product.id + ')'}
+                          onClick={() => removeProduct(product.id)}>Ta bort</button>
+                      </div>
+                    </fieldset>
+                  </li>
+                )
+              })}
             </ul>}
           </fieldset>
           <div className="form-actions">
             {alreadyIncludedCount > 0 && <p className="campaign-duplicate-note" id="campaign-duplicate-note" role="status">
               {alreadyIncludedCount === 1 ? 'Skivan finns redan i kampanjen.' : `${alreadyIncludedCount} valda skivor finns redan i kampanjen.`}
             </p>}
-            <button className="primary" disabled={saving || (Boolean(existingCampaign) && productsToSave.length === 0)}
+            <button className="primary" disabled={saving || (addingToExisting && (!existingCampaign || productsToSave.length === 0))}
               aria-describedby={alreadyIncludedCount > 0 ? 'campaign-duplicate-note' : undefined}>
-              {saving ? 'Sparar…' : existingCampaign ? 'Lägg till i kampanj' : 'Spara kampanj'} <ArrowRight size={17} />
+              {saving ? 'Sparar…' : addingToExisting ? 'Lägg till i kampanj' : 'Spara kampanj'} <ArrowRight size={17} />
             </button>
           </div>
           {error && <p role="alert" className="error">{error}</p>}

@@ -55,6 +55,16 @@ h1, h2, h3 { font-family: var(--display); }
 .navigation a { position: relative; padding: 14px 0 16px; display: inline-flex; align-items: center; gap: 9px; font-size: 14px; font-weight: 700; color: var(--muted); }
 .navigation a:hover, .navigation a[aria-current] { color: var(--ink); }
 .navigation a[aria-current]::after { content: ''; position: absolute; inset: auto 0 -1px; border-bottom: 3px solid var(--ink); }
+.campaign-nav { position: relative; display: flex; align-items: stretch; }
+.campaign-nav[data-selected=true] > a { color: var(--ink); }
+.campaign-nav[data-selected=true]::after { content: ''; position: absolute; inset: auto 0 -1px; border-bottom: 3px solid var(--ink); pointer-events: none; }
+.campaign-nav > a[aria-current]::after { content: none; }
+.campaign-nav-toggle { display: grid; place-items: center; padding: 0 6px; border: 0; background: transparent; color: var(--ink); }
+.campaign-nav-toggle[aria-expanded=true] { background: #eeede2; }
+.campaign-nav-menu { position: absolute; z-index: 4; top: 100%; left: 0; width: min(220px, calc(100vw - 32px)); padding: 4px; background: #fdfcf7; border: 1px solid var(--line); border-radius: 4px; }
+.navigation .campaign-nav-menu a { display: block; padding: 10px 12px; color: var(--ink); }
+.navigation .campaign-nav-menu a:hover, .navigation .campaign-nav-menu a[aria-current] { background: #eeede2; }
+.navigation .campaign-nav-menu a[aria-current]::after { content: none; }
 
 .workspace { display: grid; grid-template-columns: minmax(0, 2.26fr) minmax(0, 1fr); gap: 22px; align-items: start; }
 .form-panel, .help-panel { border: 1px solid var(--line); border-radius: 5px; }
@@ -127,6 +137,9 @@ dialog::backdrop { background: #1c2016ad; }
   .hero-copy > p:last-child { font-size: 14px; }
   .navigation { column-gap: 18px; }
   .navigation a { font-size: 13px; gap: 6px; }
+  .campaign-nav-menu { position: static; width: 100%; }
+  .campaign-nav { flex-wrap: wrap; }
+  .campaign-nav:has(.campaign-nav-toggle[aria-expanded=true]) { width: 100%; }
   .form-panel, .help-panel { padding: 20px; }
   .product-card { align-items: flex-start; gap: 12px; padding: 13px; }
   .product-art { flex-basis: 62px; }
@@ -205,6 +218,20 @@ dialog::backdrop { background: #1c2016ad; }
 .campaign-duplicate-note { width: fit-content; margin: 0 0 8px; padding: 8px 11px; border: 1px solid #d8caa5; border-radius: 3px; background: #f5efdc; color: var(--ink); font-size: 13px; }
 .campaign-saved { margin-top: 12px; background: #eeefdb; border-left: 3px solid #676f26; padding: 8px 11px; font-size: 14px; }
 .campaign-saved p + p { margin-top: 5px; }
+.campaign-list-link { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 10px 6px; }
+.campaign-list-link:hover { background: #eeede3; }
+.campaign-list-link strong { flex: 1 1 140px; min-width: 0; overflow-wrap: anywhere; }
+.campaign-list-link span { font-size: 13px; color: var(--muted); }
+.campaign-list-link .campaign-status { padding: 3px 7px; background: #eeefdb; border-radius: 3px; }
+.campaign-back { margin: 0 0 12px; }
+.campaign-default-discount { margin-top: 16px; }
+.campaign-default-discount legend { font-weight: 700; }
+.campaign-record-scroll { max-height: 45rem; overflow-y: auto; margin-top: 12px; }
+.campaign-records { padding: 0; margin: 0; list-style: none; }
+.campaign-records li { height: 4.5rem; display: flex; flex-direction: column; justify-content: center; padding: 4px 8px; border-top: 1px solid var(--line); }
+.campaign-records li:last-child { border-bottom: 1px solid var(--line); }
+.campaign-records li > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.campaign-records li span { font-size: 13px; color: var(--muted); }
 
 .stock-result .add-stock-form { display: flex; align-items: center; gap: 4px; margin: 0; }
 .add-stock-form input { width: 76px; min-height: 36px; padding: 5px 8px; }
