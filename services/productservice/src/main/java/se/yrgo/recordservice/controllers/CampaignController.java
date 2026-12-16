@@ -2,10 +2,7 @@ package se.yrgo.recordservice.controllers;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
-import se.yrgo.recordservice.dto.campaign.AddCampaignProductsRequest;
-import se.yrgo.recordservice.dto.campaign.CampaignResponse;
-import se.yrgo.recordservice.dto.campaign.CreateCampaignRequest;
-import se.yrgo.recordservice.dto.campaign.UpdateCampaignRequest;
+import se.yrgo.recordservice.dto.campaign.*;
 import se.yrgo.recordservice.service.CampaignService;
 
 import java.util.List;
@@ -40,6 +37,19 @@ public class CampaignController {
             @RequestBody AddCampaignProductsRequest request) {
 
         return campaignService.addCampaignProducts(campaignId, request);
+    }
+
+    @PutMapping("/{campaignId}/products/{productId}")
+    public CampaignProductResponse updateCampaignProduct(
+            @PathVariable Long campaignId,
+            @PathVariable Long productId,
+            @RequestBody UpdateCampaignProductRequest request) {
+
+        return campaignService.updateCampaignProduct(
+                campaignId,
+                productId,
+                request
+        );
     }
 
     @GetMapping
