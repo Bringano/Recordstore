@@ -19,11 +19,24 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
+/**
+ * Security settings for orderservice.
+ * <p>
+ * All endpoints need a valid JWT. Listing all orders and handling purchase
+ * orders needs the role {@code ADMIN}. The role is read from the {@code role} claim.
+ */
 @Configuration
 public class SecurityConfiguration {
+    /** The shared secret used to verify JWT tokens. */
     @Value("${jwt.secret}")
     private String jwtSecret;
 
+    /**
+     * Sets up which endpoints need which role, CORS and JWT login.
+     *
+     * @param http the security builder
+     * @return the security filter chain
+     */
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) {
         return http
@@ -38,12 +51,23 @@ public class SecurityConfiguration {
                 .build();
     }
 
+    /**
+     * Creates a decoder that verifies tokens signed with HS256 and the shared secret.
+     *
+     * @return the JWT decoder
+     */
     @Bean
     public JwtDecoder jwtDecoder() {
         SecretKeySpec key = new SecretKeySpec(jwtSecret.getBytes(StandardCharsets.UTF_8), "HmacSHA256");
         return NimbusJwtDecoder.withSecretKey(key).build();
     }
 
+    /**
+     * Reads the {@code role} claim from the token and turns it into a Spring role,
+     * e.g. {@code ADMIN} becomes {@code ROLE_ADMIN}.
+     *
+     * @return the converter
+     */
     @Bean
     public JwtAuthenticationConverter jwtAuthenticationConverter() {
         JwtGrantedAuthoritiesConverter authoritiesConverter = new JwtGrantedAuthoritiesConverter();
@@ -54,6 +78,11 @@ public class SecurityConfiguration {
         return converter;
     }
 
+    /**
+     * Allows the frontend on {@code http://localhost:5173} to call the API.
+     *
+     * @return the CORS settings
+     */
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
