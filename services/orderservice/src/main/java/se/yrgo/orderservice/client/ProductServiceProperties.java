@@ -5,7 +5,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 /** Settings for productservice, read from {@code productservice.*} in application properties. */
 @ConfigurationProperties(prefix = "productservice")
 public class ProductServiceProperties {
-    /** Base URL of productservice, e.g. {@code http://localhost:8081}. */
+    /** Base URL of productservice, e.g. {@code http://localhost:8083}. */
     private String baseUrl;
 
     /**
