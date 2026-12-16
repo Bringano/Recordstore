@@ -8,6 +8,5 @@ public record CampaignResponse(
         String name,
         LocalDate startDate,
         LocalDate endDate,
-        List<CampaignProductResponse> products
-) {
+        List<CampaignProductResponse> products) {
 }
