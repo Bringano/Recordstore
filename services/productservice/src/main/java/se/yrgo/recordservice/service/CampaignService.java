@@ -293,6 +293,24 @@ public class CampaignService {
         return toResponse(campaign);
     }
 
+
+    @Transactional
+    public void removeCampaignProduct(Long campaignId, Long productId) {
+
+        // Check that the campaign exists
+        if (!campaignRepository.existsById(campaignId)) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Campaign not found"
+            );
+        }
+
+        // Find and delete the connection if it exists
+        campaignProductRepository
+                .findByCampaign_IdAndProduct_Id(campaignId, productId)
+                .ifPresent(campaignProductRepository::delete);
+    }
+
     // HELPER METHODS
 
     private CampaignResponse toResponse(Campaign campaign) {

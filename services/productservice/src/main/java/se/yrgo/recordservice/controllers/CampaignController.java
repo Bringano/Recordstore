@@ -56,4 +56,13 @@ public class CampaignController {
     public List<CampaignResponse> getAllCampaigns() {
         return campaignService.getAllCampaigns();
     }
+
+    @DeleteMapping("/{campaignId}/products/{productId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void removeCampaignProduct(
+            @PathVariable Long campaignId,
+            @PathVariable Long productId) {
+
+        campaignService.removeCampaignProduct(campaignId, productId);
+    }
 }
