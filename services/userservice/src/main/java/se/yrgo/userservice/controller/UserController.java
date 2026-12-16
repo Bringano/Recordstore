@@ -15,6 +15,10 @@ import se.yrgo.userservice.service.UserService;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * REST endpoints for managing users. The {@code /me} endpoints are for the
+ * logged-in user. All other endpoints require the ADMIN role.
+ */
 @RestController
 @RequestMapping("/api/users")
 public class UserController {
@@ -25,6 +29,11 @@ public class UserController {
         this.userService = userService;
     }
 
+    /**
+     * Returns all users.
+     *
+     * @return a list of all users
+     */
     @GetMapping
     public List<UserDto> getAllUsers() {
         List<User> users = userService.getAllUsers();
@@ -37,6 +46,12 @@ public class UserController {
         return userDtos;
     }
 
+    /**
+     * Returns the user with the given id.
+     *
+     * @param id the user's id
+     * @return the user, or not found if no user has that id
+     */
     @GetMapping("/{id}")
     public ResponseEntity<UserDto> getUserById(@PathVariable Long id) {
         try {
@@ -47,6 +62,13 @@ public class UserController {
         }
     }
 
+    /**
+     * Changes the username of the user with the given id.
+     *
+     * @param id                the user's id
+     * @param updateUsernameDto the new username
+     * @return the updated user, or an error if the user is missing or the username is taken
+     */
     @PutMapping("/{id}")
     public ResponseEntity<?> updateUsername(@PathVariable Long id, @RequestBody UpdateUsernameDto updateUsernameDto) {
         try {
@@ -59,6 +81,12 @@ public class UserController {
         }
     }
 
+    /**
+     * Deletes the user with the given id.
+     *
+     * @param id the user's id
+     * @return an empty response, or not found if no user has that id
+     */
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteUser(@PathVariable Long id) {
         try {
@@ -69,6 +97,12 @@ public class UserController {
         }
     }
 
+    /**
+     * Returns the logged-in user. The user id is read from the JWT.
+     *
+     * @param jwt the token of the logged-in user
+     * @return the logged-in user
+     */
     @GetMapping("/me")
     public ResponseEntity<UserDto> getMe(@AuthenticationPrincipal Jwt jwt) {
         try {
@@ -80,6 +114,13 @@ public class UserController {
         }
     }
 
+    /**
+     * Changes the username of the logged-in user. The user id is read from the JWT.
+     *
+     * @param jwt               the token of the logged-in user
+     * @param updateUsernameDto the new username
+     * @return the updated user, or an error if the username is taken
+     */
     @PutMapping("/me")
     public ResponseEntity<?> updateMyUsername(@AuthenticationPrincipal Jwt jwt,
                                               @RequestBody UpdateUsernameDto updateUsernameDto) {

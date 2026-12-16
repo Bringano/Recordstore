@@ -2,6 +2,10 @@ package se.yrgo.userservice.domain;
 
 import jakarta.persistence.*;
 
+/**
+ * A registered user. Email and username must be unique, and the password is
+ * stored hashed.
+ */
 @Entity
 @Table(name = "users")
 public class User {

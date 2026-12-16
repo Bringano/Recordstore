@@ -11,6 +11,9 @@ import se.yrgo.userservice.domain.User;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 
+/**
+ * Creates JWTs for users who have logged in.
+ */
 @Service
 public class JwtService {
 
@@ -20,6 +23,13 @@ public class JwtService {
         this.jwtEncoder = jwtEncoder;
     }
 
+    /**
+     * Creates a signed JWT for the given user. The token holds the user's id and
+     * role, and is valid for one hour.
+     *
+     * @param user the logged-in user
+     * @return the token as a string
+     */
     public String createToken(User user) {
         Instant now = Instant.now();
 
