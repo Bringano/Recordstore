@@ -24,8 +24,8 @@ public class CampaignController {
         return campaignService.createCampaign(request);
     }
 
-    @PutMapping
-    public CampaignResponse updateCampaignProducts(@PathVariable Long campaignId,@RequestBody CreateCampaignRequest request) {
+    @PutMapping("/{campaignId}/products")
+    public CampaignResponse updateCampaignProducts(@PathVariable Long campaignId, @RequestBody CreateCampaignRequest request) {
         return campaignService.addCampaignProducts(campaignId, request);
     }
 
