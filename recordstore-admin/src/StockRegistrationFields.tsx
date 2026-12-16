@@ -17,12 +17,12 @@ export function readStockInput(fields: FormData): StockInput {
   }
 }
 
-export function ReleasePackagingFields({ packagingChoices, allowAlbumSelection = false }: {
+export function ReleasePackagingFields({ packagingChoices, legend = 'Förpackning och pressning' }: {
   packagingChoices: { packaging: SelectOption[]; packagingProperty: SelectOption[] }
-  allowAlbumSelection?: boolean
+  legend?: string
 }) {
   return <fieldset className="registration-fields">
-    <legend>{allowAlbumSelection ? 'Utgåva' : 'Förpackning och pressning'}</legend>
+    <legend>{legend}</legend>
     <label>Förpackning
       <select name="packaging" disabled={!packagingChoices.packaging.length}>
         <option value="">Ej angiven</option><Options values={packagingChoices.packaging} />
@@ -34,7 +34,6 @@ export function ReleasePackagingFields({ packagingChoices, allowAlbumSelection =
       </select>
     </label>
     <label>Pressning<input name="pressing" maxLength={255} placeholder="Valfritt" /></label>
-    {allowAlbumSelection && <label>Befintligt album-ID<input name="albumId" type="number" min="1" step="1" max={Number.MAX_SAFE_INTEGER} placeholder="Valfritt" /></label>}
   </fieldset>
 }
 
@@ -46,7 +45,7 @@ export function StockRegistrationFields({ existing, albumInfo, onAlbumInfoChange
 }) {
   return (
     <>
-      {!existing && <ReleasePackagingFields packagingChoices={packagingChoices} allowAlbumSelection />}
+      {!existing && <ReleasePackagingFields packagingChoices={packagingChoices} legend="Utgåva" />}
       <label>Albuminformation
         <textarea name="albumInfo" value={albumInfo} onChange={event => onAlbumInfoChange(event.target.value)} rows={4} maxLength={255}
           aria-describedby="album-info-hint" />

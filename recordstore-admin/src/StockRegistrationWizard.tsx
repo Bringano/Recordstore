@@ -122,7 +122,7 @@ export function StockRegistrationWizard({ token, onExpire, onStock }: {
     const changedAlbumInfo = albumInfoDraft !== null && albumInfo !== (product?.albumInfo ?? '').trim()
     const productInput: ProductInput = {
       discogsReleaseId: release.id,
-      albumId: value('albumId') ? Number(value('albumId')) : null,
+      albumId: null,
       packaging: packaging || null,
       packagingProperty: packagingProperty || null,
       pressing: value('pressing') || null,
