@@ -130,7 +130,13 @@ interface CampaignDates {
 }
 
 export interface CampaignInput extends CampaignDates {
-  products: { productId: number; discountType: DiscountType; discountValue: number }[]
+  products: CampaignProduct[]
+}
+
+export interface CampaignProduct {
+  productId: number
+  discountType: DiscountType
+  discountValue: number
 }
 
 export interface CampaignUpdate extends CampaignDates {
@@ -170,6 +176,12 @@ export async function addCampaignProducts(id: number, products: CampaignInput['p
 
 export async function removeCampaignProduct(campaignId: number, productId: number, token: string): Promise<void> {
   await fetchApi(`${campaignsPath}/${campaignId}/products/${productId}`, 'DELETE', token)
+}
+
+export async function updateCampaignProduct(campaignId: number, productId: number, discount: Omit<CampaignProduct, 'productId'>, token: string) {
+  const updated = await request<CampaignProduct>(`${campaignsPath}/${campaignId}/products/${productId}`, 'PUT', token, discount)
+  if (updated.productId !== productId) throw new Error('Product Service returned a different product ID')
+  return updated
 }
 
 export async function updateCampaign(id: number, campaign: CampaignUpdate, token: string) {

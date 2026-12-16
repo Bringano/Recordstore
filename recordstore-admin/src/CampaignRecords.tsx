@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowRight } from 'lucide-react'
-import { ApiError, getProducts, removeCampaignProduct, type Campaign, type DiscountType } from './api'
+import { ApiError, getProducts, removeCampaignProduct, updateCampaignProduct, type Campaign, type CampaignProduct, type DiscountType } from './api'
+import { CampaignDiscountDialog } from './CampaignDiscountDialog'
 import { useCampaignData } from './useCampaignData'
 
 export type CampaignRemovalConfirmation = { skip: boolean; skipForSession: () => void }
@@ -22,19 +23,21 @@ function removalError(failure: unknown) {
   return 'Det gick inte att bekräfta att skivan togs bort. Försök igen.'
 }
 
-export function CampaignRecords({ campaign, token, confirmation, onRemoved, onExpire }: {
+export function CampaignRecords({ campaign, token, confirmation, onRemoved, onDiscountUpdated, onExpire }: {
   campaign: Campaign
   token: string
   confirmation: CampaignRemovalConfirmation
   onRemoved: (productId: number) => void
+  onDiscountUpdated: (product: CampaignProduct) => void
   onExpire: () => void
 }) {
   const { data: catalog, error: catalogError, retry: retryCatalog } = useCampaignData(getProducts, campaign.products.length ? token : undefined, onExpire)
   const productsById = new Map(catalog?.map(product => [product.id, product]))
   const [target, setTarget] = useState<RecordToRemove | null>(null)
+  const [discountTarget, setDiscountTarget] = useState<{ record: CampaignProduct; title: string } | null>(null)
   const [remember, setRemember] = useState(false)
   const [removingId, setRemovingId] = useState<number | null>(null)
-  const [removedTitle, setRemovedTitle] = useState('')
+  const [feedback, setFeedback] = useState<{ title: string; message: string } | null>(null)
   const [error, setError] = useState('')
   const dialog = useRef<HTMLDialogElement>(null)
   const inFlight = useRef(false)
@@ -47,12 +50,12 @@ export function CampaignRecords({ campaign, token, confirmation, onRemoved, onEx
     if (inFlight.current) return
     inFlight.current = true
     setRemovingId(record.id)
-    setRemovedTitle('')
+    setFeedback(null)
     setError('')
     try {
       await removeCampaignProduct(campaign.id, record.id, token)
       onRemoved(record.id)
-      setRemovedTitle(record.title)
+      setFeedback({ title: record.title, message: 'togs bort från kampanjen.' })
     } catch (failure) {
       if (failure instanceof ApiError && failure.status === 401) onExpire()
       else setError(removalError(failure))
@@ -83,23 +86,40 @@ export function CampaignRecords({ campaign, token, confirmation, onRemoved, onEx
                   {artist && <span title={artist}>{artist}</span>}
                   <span>{campaignDiscount(row.discountType, row.discountValue)}</span>
                 </div>
-                <button type="button" className="campaign-remove-button" disabled={removingId !== null}
-                  aria-label={`Ta bort ${title} från kampanjen`} onClick={() => {
-                    const record = { id: row.productId, title }
-                    if (confirmation.skip) void remove(record)
-                    else {
-                      setRemember(false)
-                      setTarget(record)
-                    }
-                  }}>{removingId === row.productId ? 'Tar bort…' : 'Ta bort'}</button>
+                <div className="campaign-record-actions">
+                  <button type="button" className="session-button" disabled={removingId !== null}
+                    aria-label={`Uppdatera rabatt för ${title}`} onClick={() => setDiscountTarget({ record: row, title })}>Uppdatera rabatt</button>
+                  <button type="button" className="campaign-remove-button" disabled={removingId !== null}
+                    aria-label={`Ta bort ${title} från kampanjen`} onClick={() => {
+                      const record = { id: row.productId, title }
+                      if (confirmation.skip) void remove(record)
+                      else {
+                        setRemember(false)
+                        setTarget(record)
+                      }
+                    }}>{removingId === row.productId ? 'Tar bort…' : 'Ta bort'}</button>
+                </div>
               </li>
             })}
           </ul>
         </div>
       </>}
       {error && <p className="error" role="alert">{error}</p>}
-      {removedTitle && <p className="campaign-saved" role="status"><strong>{removedTitle}</strong> togs bort från kampanjen.</p>}
+      {feedback && <p className="campaign-saved" role="status"><strong>{feedback.title}</strong> {feedback.message}</p>}
       <div className="form-actions"><a className="primary" href={`/kampanjer/skivor?campaignId=${campaign.id}`}>Lägg till skivor <ArrowRight size={17} /></a></div>
+      {discountTarget && <CampaignDiscountDialog record={discountTarget.record} title={discountTarget.title}
+        onCancel={() => setDiscountTarget(null)} onUpdate={async discount => {
+          try {
+            const updated = await updateCampaignProduct(campaign.id, discountTarget.record.productId, discount, token)
+            onDiscountUpdated(updated)
+            setFeedback({ title: discountTarget.title, message: 'fick uppdaterad rabatt.' })
+            setError('')
+            setDiscountTarget(null)
+          } catch (failure) {
+            if (failure instanceof ApiError && failure.status === 401) onExpire()
+            throw failure
+          }
+        }} />}
       {target && <dialog ref={dialog} aria-labelledby="campaign-remove-title" aria-describedby="campaign-remove-record"
         onCancel={event => { event.preventDefault(); setTarget(null) }}>
         <h2 id="campaign-remove-title">Är du säker på att du vill ta bort skivan från kampanjen?</h2>

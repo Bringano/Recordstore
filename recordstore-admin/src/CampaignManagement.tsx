@@ -81,7 +81,9 @@ export function CampaignEditPage({ campaignId, token, onLogin, onExpire, removal
             }} />}
       </section>
       {campaign && token && <CampaignRecords campaign={campaign} token={token} onExpire={onExpire}
-        confirmation={removalConfirmation} onRemoved={productId => setCampaign(current => current
+        confirmation={removalConfirmation} onDiscountUpdated={product => setCampaign(current => current
+          ? { ...current, products: current.products.map(row => row.productId === product.productId ? product : row) }
+          : current)} onRemoved={productId => setCampaign(current => current
           ? { ...current, products: current.products.filter(row => row.productId !== productId) }
           : current)} />}
     </>
