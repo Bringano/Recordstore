@@ -25,9 +25,8 @@ public class CampaignController {
     }
 
     @PutMapping
-    @ResponseStatus(HttpStatus.CREATED)
-    public CampaignResponse updateCampaign(@RequestBody Long campaignId, CreateCampaignRequest request) {
-        return campaignService.updateCampaign(campaignId, request);
+    public CampaignResponse updateCampaignProducts(@PathVariable Long campaignId,@RequestBody CreateCampaignRequest request) {
+        return campaignService.addCampaignProducts(campaignId, request);
     }
 
     @GetMapping

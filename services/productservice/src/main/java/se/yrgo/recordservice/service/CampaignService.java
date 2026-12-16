@@ -127,90 +127,92 @@ public class CampaignService {
     }
 
     @Transactional
-    public CampaignResponse updateCampaign(Long campaignId, CreateCampaignRequest request) {
+    public CampaignResponse addCampaignProducts(Long campaignId, CreateCampaignRequest request) {
 
-        // Find campaign
         Campaign campaign = campaignRepository.findById(campaignId)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND,
                         "Campaign not found"
                 ));
-        // Validate campaign information
-        validateCampaignRequest(request);
 
-        // Add campaign products
+        LocalDate today = LocalDate.now(ZoneId.of("Europe/Stockholm"));
 
-        Set<Long> addedProductIds = new HashSet<>();
+        if (today.isBefore(campaign.getStartDate())
+                || today.isAfter(campaign.getEndDate())) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Campaign is not active"
+            );
+        }
+
+        if (request == null
+                || request.products() == null
+                || request.products().isEmpty()) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "At least one product is required"
+            );
+        }
+
+        Set<Long> existingProductIds =
+                campaignProductRepository.findByCampaignId(campaignId)
+                        .stream()
+                        .map(cp -> cp.getProduct().getId())
+                        .collect(Collectors.toSet());
+
+        Set<Long> incomingProductIds = new HashSet<>();
+        List<CampaignProduct> newProducts = new ArrayList<>();
 
         for (CampaignProductRequest item : request.products()) {
 
             if (item == null || item.productId() == null) {
-                throw new IllegalArgumentException("Product ID is required");
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "Product ID is required"
+                );
             }
 
-            if (!addedProductIds.add(item.productId())) {
-                throw new IllegalArgumentException(
-                        "Product appears more than once in campaign");
+            if (!incomingProductIds.add(item.productId())) {
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "Duplicate product in request: " + item.productId()
+                );
             }
 
-            validateDiscount(item);
+            if (existingProductIds.contains(item.productId())) {
+                throw new ResponseStatusException(
+                        HttpStatus.CONFLICT,
+                        "Product is already in campaign: " + item.productId()
+                );
+            }
 
+            try {
+                validateDiscount(item);
+            } catch (IllegalArgumentException ex) {
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        ex.getMessage(),
+                        ex
+                );
+            }
+
+            MusicProduct product = musicProductRepository
+                    .findById(item.productId())
+                    .orElseThrow(() -> new ResponseStatusException(
+                            HttpStatus.NOT_FOUND,
+                            "Product not found: " + item.productId()
+                    ));
+
+            CampaignProduct campaignProduct = new CampaignProduct();
+            campaignProduct.setCampaign(campaign);
+            campaignProduct.setProduct(product);
+            campaignProduct.setDiscountType(item.discountType());
+            campaignProduct.setDiscountValue(item.discountValue());
+
+            newProducts.add(campaignProduct);
         }
 
-        List<CampaignProduct> existingProducts = campaignProductRepository.findByCampaignId(campaignId);
-
-        Map<Long, CampaignProduct> existingByProductId =
-                existingProducts.stream()
-                        .collect(Collectors.toMap(
-                                cp -> cp.getProduct().getId(),
-                                Function.identity()
-                        ));
-
-        // Update existing connections or add new ones
-        for (CampaignProductRequest item : request.products()) {
-
-            CampaignProduct existing =
-                    existingByProductId.get(item.productId());
-
-            if (existing != null) {
-
-                // Product is already in campaign: update discount
-                existing.setDiscountType(item.discountType());
-                existing.setDiscountValue(item.discountValue());
-
-            } else {
-
-                // Product is new to campaign
-                MusicProduct product = musicProductRepository
-                        .findById(item.productId())
-                        .orElseThrow(() -> new ResponseStatusException(
-                                HttpStatus.NOT_FOUND,
-                                "Product not found: " + item.productId()
-                        ));
-
-                CampaignProduct campaignProduct = new CampaignProduct();
-                campaignProduct.setCampaign(campaign);
-                campaignProduct.setProduct(product);
-                campaignProduct.setDiscountType(item.discountType());
-                campaignProduct.setDiscountValue(item.discountValue());
-
-                campaignProductRepository.save(campaignProduct);
-            }
-        }
-
-        // Remove products that are no longer in the campaign
-        for (CampaignProduct existing : existingProducts) {
-
-            if (!addedProductIds.contains(existing.getProduct().getId())) {
-                campaignProductRepository.delete(existing);
-            }
-        }
-
-        campaign.setName(request.name());
-        campaign.setStartDate(request.startDate());
-        campaign.setEndDate(request.endDate());
-
-        campaignProductRepository.flush();
+        campaignProductRepository.saveAllAndFlush(newProducts);
 
         return toResponse(campaign);
     }
