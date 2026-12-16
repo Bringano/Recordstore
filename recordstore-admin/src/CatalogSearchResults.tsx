@@ -9,7 +9,7 @@ function normalizeSearch(text: string) {
   return text.normalize('NFC').toLocaleLowerCase('sv-SE')
 }
 
-export function CatalogSearchResults({ token, query, onExpire, onSelect, onClear, lookingUp, selectedIds }: {
+export function CatalogSearchResults({ token, query, onExpire, onSelect, onClear, lookingUp, selectedIds, embedded = false }: {
   token: string
   query: string
   onExpire: () => void
@@ -17,6 +17,7 @@ export function CatalogSearchResults({ token, query, onExpire, onSelect, onClear
   onClear: () => void
   lookingUp: boolean
   selectedIds?: ReadonlySet<number>
+  embedded?: boolean
 }) {
   const headingId = useId()
   const [products, setProducts] = useState<Product[] | null>(null)
@@ -54,9 +55,9 @@ export function CatalogSearchResults({ token, query, onExpire, onSelect, onClear
   const visible = matches?.slice((page - 1) * pageSize, page * pageSize)
 
   return (
-    <section className="form-panel results" aria-labelledby={headingId}>
+    <section className={embedded ? 'campaign-search-results' : 'form-panel results'} aria-labelledby={headingId}>
       <div className="stock-heading">
-        <h2 id={headingId}>Sökresultat</h2>
+        {embedded ? <h3 id={headingId}>Sökresultat</h3> : <h2 id={headingId}>Sökresultat</h2>}
         <button type="button" className="session-button" onClick={onClear}>Rensa sökning</button>
       </div>
       {products === null && !error && <p className="muted" role="status">Söker i katalogen…</p>}

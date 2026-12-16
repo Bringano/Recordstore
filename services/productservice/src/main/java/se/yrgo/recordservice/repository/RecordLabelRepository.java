@@ -8,4 +8,6 @@ import java.util.Optional;
 public interface RecordLabelRepository extends JpaRepository<RecordLabel, Long> {
 
     Optional<RecordLabel> findByDiscogsId(Long discogsId);
+
+    Optional<RecordLabel> findByNameIgnoreCase(String name);
 }

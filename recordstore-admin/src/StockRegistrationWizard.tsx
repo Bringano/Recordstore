@@ -1,20 +1,19 @@
 import { useRef, useState, type FormEvent } from 'react'
-import { ArrowDownToLine, ArrowRight, LockKeyhole } from 'lucide-react'
+import { ArrowDownToLine, ArrowRight } from 'lucide-react'
 import {
   ApiError, createProduct, describeError, findProductByRelease, getRelease, registerMusicStock, searchReleases, updateAlbumInfo,
-  type Product, type ProductInput, type Release, type ReleaseQuery, type ReleaseSearch, type StockInput,
+  type Product, type ProductInput, type Release, type ReleaseQuery, type ReleaseSearch,
 } from './api'
 import { discogsId } from './ids'
 import { ReleasePreview, ReleaseResults } from './DiscogsReleaseDetails'
 import { ProductDetails } from './ProductDetails'
-import { StockRegistrationFields } from './StockRegistrationFields'
+import { readStockInput, StockRegistrationFields } from './StockRegistrationFields'
 import { getPackagingChoices } from './stockOptions'
 
 const stepNames = ['Hitta utgåva', 'Välj utgåva', 'Lägg till i lager']
 
-export function StockRegistrationWizard({ token, onLogin, onExpire, onStock }: {
-  token?: string
-  onLogin: () => void
+export function StockRegistrationWizard({ token, onExpire, onStock }: {
+  token: string
   onExpire: () => void
   onStock: (productId: number) => void
 }) {
@@ -35,7 +34,6 @@ export function StockRegistrationWizard({ token, onLogin, onExpire, onStock }: {
   const packagingChoices = getPackagingChoices(release?.formats)
 
   async function run(action: (jwt: string) => Promise<void>, fallback: (error: unknown) => string) {
-    if (!token) return onLogin()
     if (inFlight.current) return
     inFlight.current = true
     setBusy(true)
@@ -122,7 +120,6 @@ export function StockRegistrationWizard({ token, onLogin, onExpire, onStock }: {
 
     const albumInfo = value('albumInfo')
     const changedAlbumInfo = albumInfoDraft !== null && albumInfo !== (product?.albumInfo ?? '').trim()
-    const itemType = value('itemType') === 'NEW' ? 'NEW' : 'SECOND_HAND'
     const productInput: ProductInput = {
       discogsReleaseId: release.id,
       albumId: value('albumId') ? Number(value('albumId')) : null,
@@ -130,13 +127,7 @@ export function StockRegistrationWizard({ token, onLogin, onExpire, onStock }: {
       packagingProperty: packagingProperty || null,
       pressing: value('pressing') || null,
     }
-    const stock: StockInput = {
-      itemType,
-      quantity: Number(value('quantity')),
-      price: Number(value('price')),
-      mediaCondition: itemType === 'NEW' ? null : value('mediaCondition'),
-      sleeveCondition: itemType === 'NEW' ? null : value('sleeveCondition'),
-    }
+    const stock = readStockInput(form)
 
     let writing: 'product' | 'album' | 'stock' = 'product'
     await run(async jwt => {
@@ -196,6 +187,7 @@ export function StockRegistrationWizard({ token, onLogin, onExpire, onStock }: {
 
   return (
     <section className="form-panel" aria-labelledby="registration-heading">
+      <a className="session-button campaign-back" href="/registrera">Tillbaka till registreringen</a>
       <span className="section-icon"><ArrowDownToLine size={22} /></span>
       <h2 id="registration-heading">Registrera skivor</h2>
       {completed ? (
@@ -248,7 +240,9 @@ export function StockRegistrationWizard({ token, onLogin, onExpire, onStock }: {
                 </label>
               </fieldset>
             )}
-            <div className="form-actions"><button className="primary" disabled={busy}>{busy ? 'Hämtar…' : mode === 'id' ? 'Hämta utgåva' : 'Sök utgåvor'} <ArrowRight size={17} /></button></div>
+            <div className="form-actions">
+              <button className="primary" disabled={busy}>{busy ? 'Hämtar…' : mode === 'id' ? 'Hämta utgåva' : 'Sök utgåvor'} <ArrowRight size={17} /></button>
+            </div>
           </form>}
           {step === 1 && <form onSubmit={choose}>
             {matches ? (
@@ -266,6 +260,7 @@ export function StockRegistrationWizard({ token, onLogin, onExpire, onStock }: {
             <div className="form-actions wizard-actions">
               <button type="button" className="session-button" disabled={busy} onClick={back}>Tillbaka</button>
               <button className="primary" disabled={busy || Boolean(matches && !selectedId)}>{busy ? 'Hämtar…' : 'Fortsätt'} <ArrowRight size={17} /></button>
+              <a className="session-button" href="/registrera/manuellt">Registrera manuellt</a>
             </div>
           </form>}
           {step === 2 && release && <form onSubmit={register}>
@@ -290,7 +285,6 @@ export function StockRegistrationWizard({ token, onLogin, onExpire, onStock }: {
             </div>
           </form>}
           {error && <p role="alert" className="error">{error}</p>}
-          {!token && <p className="access"><LockKeyhole size={14} /> Administratörsinloggning krävs.</p>}
         </>
       )}
     </section>

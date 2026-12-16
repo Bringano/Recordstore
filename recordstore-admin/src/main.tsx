@@ -1,57 +1,87 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent, type MouseEvent } from 'react'
 import { createRoot } from 'react-dom/client'
-import { ArrowDownToLine, ArrowUpRight, Disc3, LockKeyhole, LogIn, LogOut, PackageSearch, Search, Tag } from 'lucide-react'
-import { ApiError, describeError, getProduct, getStock, registerMusicStock, type Product, type Stock, type StockInput } from './api'
+import { ArrowDownToLine, ArrowRight, ArrowUpRight, Disc3, LogOut, PackageSearch, Search } from 'lucide-react'
+import { ApiError, describeError, getProduct, getStock, registerMusicStock, updateAlbumInfo, type Product, type Stock, type StockInput } from './api'
 import { positiveId } from './ids'
 import { CatalogSearchResults } from './CatalogSearchResults'
 import { CampaignPage } from './CampaignPage'
+import { CampaignNavigation } from './CampaignNavigation'
+import { CampaignEditPage, CampaignListPage, CampaignOverview } from './CampaignManagement'
+import type { CampaignRemovalConfirmation } from './CampaignRecords'
 import { InStockProducts } from './InStockProducts'
-import { LoginDialog, type Session } from './LoginDialog'
+import { LoginPage, type Session } from './LoginPage'
+import { ManualReleaseRegistration } from './ManualReleaseRegistration'
 import { ProductDetails, StockTable } from './ProductDetails'
 import { StockRegistrationWizard } from './StockRegistrationWizard'
 import './styles.css'
 
-type View = 'import' | 'stock' | 'campaign'
-function getView(): View {
-  const { hash, pathname } = window.location
-  if (hash === '#kampanjer' || (!hash && /^\/kampanjer\/?$/.test(pathname))) return 'campaign'
-  return (hash ? hash === '#produkt-lager' : /^\/produkt-lager\/?$/.test(pathname)) ? 'stock' : 'import'
+type Route = { pathname: string; campaignId: number | null }
+type AuthState = { session: Session; skipCampaignRemovalConfirmation: boolean } | { session: null; expired: boolean }
+
+function getRoute(): Route {
+  const { hash, pathname, search } = window.location
+  if (hash === '#registrera') return { pathname: '/registrera', campaignId: null }
+  if (hash === '#produkt-lager') return { pathname: '/produkt-lager', campaignId: null }
+  const path = hash === '#kampanjer' ? '/kampanjer' : pathname.replace(/\/$/, '') || '/registrera'
+  if (path === '/kampanjer/skivor') {
+    return { pathname: path, campaignId: positiveId(new URLSearchParams(search).get('campaignId') ?? '') }
+  }
+  const editId = path.match(/^\/kampanjer\/redigera\/(\d+)$/)?.[1]
+  if (editId) return { pathname: path, campaignId: positiveId(editId) }
+  return { pathname: path, campaignId: null }
 }
 
 function App() {
-  const [view, setView] = useState<View>(getView)
-  const [session, setSession] = useState<Session | null>(null)
-  const [loginOpen, setLoginOpen] = useState(false)
-  const [workspaceKey, setWorkspaceKey] = useState(0)
-  const [notice, setNotice] = useState('')
+  const [route, setRoute] = useState(getRoute)
+  const [auth, setAuth] = useState<AuthState>({ session: null, expired: false })
+  const { session } = auth
+  const expireSession = useCallback(() => {
+    setAuth(current => current.session === session ? { session: null, expired: true } : current)
+  }, [session])
 
   useEffect(() => {
-    const updateView = () => setView(getView())
+    const updateView = () => setRoute(getRoute())
     window.addEventListener('hashchange', updateView)
-    return () => window.removeEventListener('hashchange', updateView)
+    window.addEventListener('popstate', updateView)
+    return () => {
+      window.removeEventListener('hashchange', updateView)
+      window.removeEventListener('popstate', updateView)
+    }
   }, [])
 
-  const endSession = useCallback((expired = false) => {
-    setSession(null)
-    if (!expired) setWorkspaceKey((key) => key + 1)
-    setNotice(expired ? 'Sessionen har gått ut. Logga in igen.' : '')
-  }, [])
-  const expireSession = useCallback(() => endSession(true), [endSession])
+  function navigateTo(href: string) {
+    const url = new URL(href, window.location.href)
+    if (url.href !== window.location.href) window.history.pushState(null, '', url.href)
+    setRoute(getRoute())
+    window.scrollTo(0, 0)
+  }
+
+  function navigate(event: MouseEvent<HTMLElement>) {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    const link = event.target instanceof Element ? event.target.closest('a') : null
+    if (!link || link.origin !== window.location.origin || link.target || link.hasAttribute('download')) return
+    event.preventDefault()
+    navigateTo(link.href)
+  }
+
+  if (!auth.session) {
+    return <LoginPage expired={auth.expired} onLogin={next => setAuth({ session: next, skipCampaignRemovalConfirmation: false })} />
+  }
 
   return (
     <>
       <header className="top">
         <div className="top-inner">
-          <a className="brand" href="#registrera" aria-label="Recordstore, registrera utgåva">
+          <a className="brand" href="/registrera" onClick={navigate} aria-label="Recordstore, registrera utgåva">
             <Disc3 size={27} strokeWidth={2.2} /><span>recordstore<span className="registered">®</span></span>
           </a>
           <span className="header-label">BUTIKSADMIN</span>
-          <button className="session-button" onClick={() => session ? endSession() : setLoginOpen(true)} title={session?.email}>
-            {session ? <LogOut size={16} /> : <LogIn size={16} />} {session ? 'Logga ut' : 'Logga in'}
+          <button className="session-button" type="button" onClick={() => setAuth({ session: null, expired: false })} title={auth.session.email}>
+            <LogOut size={16} /> Logga ut
           </button>
         </div>
       </header>
-      <main className="shell">
+      <main className="shell" onClick={navigate}>
         <section className="hero">
           <div className="hero-art" />
           <div className="hero-copy">
@@ -62,29 +92,43 @@ function App() {
         </section>
 
         <nav className="navigation" aria-label="Katalog och lager">
-          <a href="#registrera" aria-current={view === 'import' ? 'page' : undefined}><ArrowDownToLine size={17} />Registrera skivor</a>
-          <a href="#produkt-lager" aria-current={view === 'stock' ? 'page' : undefined}><PackageSearch size={18} />Produkt &amp; lager</a>
-          <a href="#kampanjer" aria-current={view === 'campaign' ? 'page' : undefined}><Tag size={17} />Kampanjer</a>
+          <a href="/registrera" aria-current={route.pathname === '/registrera' ? 'page' : route.pathname.startsWith('/registrera/') ? 'location' : undefined}><ArrowDownToLine size={17} />Registrera skivor</a>
+          <a href="/#produkt-lager" aria-current={route.pathname === '/produkt-lager' ? 'page' : undefined}><PackageSearch size={18} />Produkt &amp; lager</a>
+          <CampaignNavigation pathname={route.pathname} />
         </nav>
 
-        {notice && <p className="error session-notice" role="alert">{notice}</p>}
-        <Workspace key={workspaceKey} view={view} token={session?.token} onLogin={() => setLoginOpen(true)} onExpire={expireSession} />
+        <Workspace route={route} token={auth.session.token} onExpire={expireSession}
+          onStockNavigation={() => navigateTo('/#produkt-lager')}
+          removalConfirmation={{
+            skip: auth.skipCampaignRemovalConfirmation,
+            skipForSession: () => setAuth(current => current.session && current.session === session
+              ? { ...current, skipCampaignRemovalConfirmation: true }
+              : current),
+          }} />
       </main>
       <footer className="footer shell">
         <span><Disc3 size={15} /> <strong>recordstore®</strong></span>
         <a href="https://www.discogs.com/" target="_blank" rel="noreferrer">Discogs <ArrowUpRight size={14} /></a>
       </footer>
-
-      {loginOpen && <LoginDialog onClose={() => setLoginOpen(false)} onLogin={(next) => {
-        setSession(next)
-        setNotice('')
-        setLoginOpen(false)
-      }} />}
     </>
   )
 }
 
-function Workspace({ view, token, onLogin, onExpire }: { view: View; token?: string; onLogin: () => void; onExpire: () => void }) {
+function Workspace({ route, token, onExpire, onStockNavigation, removalConfirmation }: {
+  route: Route
+  token: string
+  onExpire: () => void
+  onStockNavigation: () => void
+  removalConfirmation: CampaignRemovalConfirmation
+}) {
+  const { pathname, campaignId } = route
+  const campaignProps = { token, onExpire }
+  const isCampaignProducts = pathname === '/kampanjer/skivor'
+  const [lastCampaignId, setLastCampaignId] = useState<number | null>(null)
+  useEffect(() => {
+    if (isCampaignProducts) setLastCampaignId(campaignId)
+  }, [isCampaignProducts, campaignId])
+  const campaignFormId = isCampaignProducts ? campaignId : lastCampaignId
   const [searchMode, setSearchMode] = useState<'id' | 'name'>('id')
   const [productId, setProductId] = useState('')
   const [searchText, setSearchText] = useState('')
@@ -106,7 +150,6 @@ function Workspace({ view, token, onLogin, onExpire }: { view: View; token?: str
   }
 
   async function lookupProduct(id: number) {
-    if (!token) return onLogin()
     if (lookingUp) return
     setLookupError('')
     setLookingUp(true)
@@ -148,9 +191,18 @@ function Workspace({ view, token, onLogin, onExpire }: { view: View; token?: str
     return warning
   }
 
+  async function saveAlbumInfo(albumId: number, info: string, jwt: string) {
+    try {
+      await updateAlbumInfo(albumId, info, jwt)
+    } catch (failure) {
+      if (failure instanceof ApiError && failure.status === 401) onExpire()
+      throw failure
+    }
+    setProduct(current => current?.albumId === albumId ? { ...current, albumInfo: info } : current)
+  }
+
   function lookup(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!token) return onLogin()
     if (searchMode === 'name') {
       const term = searchText.trim()
       if (!term) {
@@ -175,28 +227,44 @@ function Workspace({ view, token, onLogin, onExpire }: { view: View; token?: str
     stockResult.current?.scrollIntoView({ block: 'start' })
   }
 
+  function showStockLookup(id: number) {
+    setSearchMode('id')
+    setQuery('')
+    setProductId(String(id))
+    currentProduct.current = null
+    setProduct(null)
+    setStock(null)
+    setLookupError('')
+    onStockNavigation()
+  }
+
   return (
     <>
-      <div className="workspace registration-layout" hidden={view !== 'import'}>
-        <StockRegistrationWizard token={token} onLogin={onLogin} onExpire={onExpire} onStock={(id) => {
-          setSearchMode('id')
-          setQuery('')
-          setProductId(String(id))
-          currentProduct.current = null
-          setProduct(null)
-          setStock(null)
-          setLookupError('')
-          window.location.hash = 'produkt-lager'
-        }} />
+      {pathname === '/registrera' && <section className="form-panel" aria-labelledby="registration-start-heading">
+        <span className="section-icon"><ArrowDownToLine size={22} /></span>
+        <h2 id="registration-start-heading">Registrera skivor</h2>
+        <div className="form-actions wizard-actions">
+          <a className="primary" href="/registrera/discogs">Registrera via Discogs <ArrowRight size={17} aria-hidden="true" /></a>
+          <a className="primary" href="/registrera/manuellt">Registrera manuellt <ArrowRight size={17} aria-hidden="true" /></a>
+        </div>
+      </section>}
+      <div className="workspace registration-layout" hidden={pathname !== '/registrera/discogs'}>
+        <StockRegistrationWizard token={token} onExpire={onExpire} onStock={showStockLookup} />
         <aside className="help-panel">
           <h2>Välj rätt version</h2>
           <p className="muted">Kontrollera format, utgivningsår och utgåvans Discogs-ID innan du registrerar exemplaren. Om utgåvan redan finns används butikens befintliga produkt.</p>
         </aside>
       </div>
-      <div hidden={view !== 'campaign'}>
-        <CampaignPage token={token} onLogin={onLogin} onExpire={onExpire} />
+      {pathname === '/registrera/manuellt' && <ManualReleaseRegistration token={token} onExpire={onExpire} onStock={showStockLookup} />}
+      {pathname === '/kampanjer' && <CampaignOverview />}
+      {pathname === '/kampanjer/redigera' && <CampaignListPage {...campaignProps} />}
+      {pathname.startsWith('/kampanjer/redigera/') && (campaignId
+        ? <CampaignEditPage key={campaignId} campaignId={campaignId} removalConfirmation={removalConfirmation} {...campaignProps} />
+        : <p className="error" role="alert">Kampanj-ID:t är ogiltigt.</p>)}
+      <div hidden={!isCampaignProducts}>
+        <CampaignPage key={campaignFormId ?? 'new'} initialCampaignId={campaignFormId} visible={isCampaignProducts} {...campaignProps} />
       </div>
-      {view === 'stock' && <>
+      {pathname === '/produkt-lager' && <>
         <div className="workspace">
           <section className="form-panel" aria-labelledby="stock-form-heading">
             <span className="section-icon"><PackageSearch size={22} /></span>
@@ -218,7 +286,6 @@ function Workspace({ view, token, onLogin, onExpire }: { view: View; token?: str
               <div className="form-actions"><button className="primary" disabled={lookingUp}>{lookingUp ? 'Hämtar…' : searchMode === 'id' ? 'Hämta produkt & lager' : 'Sök i katalogen'}<Search size={18} /></button></div>
               {lookupError && <p role="alert" className="error">{lookupError}</p>}
             </form>
-            {!token && <p className="access"><LockKeyhole size={14} /> Administratörsinloggning krävs.</p>}
           </section>
           <aside className="help-panel">
             <h2>Hitta produkt-ID:t</h2>
@@ -227,18 +294,19 @@ function Workspace({ view, token, onLogin, onExpire }: { view: View; token?: str
         </div>
         <div aria-live="polite" ref={stockResult}>
           {product && <section className="results">
-            <ProductDetails product={product} created={false} />
-            {stock && <StockTable key={product.id} rows={stock} onAddStock={token ? (input) => addStock(product.id, input, token) : undefined} />}
+            <ProductDetails product={product} created={false}
+              onSaveAlbumInfo={info => saveAlbumInfo(product.albumId, info, token)} />
+            {stock && <StockTable key={product.id} rows={stock} onAddStock={input => addStock(product.id, input, token)} />}
           </section>}
         </div>
-        {token && (query
+        {query
           ? <CatalogSearchResults token={token} query={query} onExpire={onExpire} lookingUp={lookingUp} onSelect={product => openProduct(product.id)} onClear={() => {
               setQuery('')
               setSearchText('')
               setLookupError('')
             }} />
           : <InStockProducts key={inventoryRevision} token={token} onExpire={onExpire} lookingUp={lookingUp} onSelect={openProduct} />
-        )}
+        }
       </>}
     </>
   )

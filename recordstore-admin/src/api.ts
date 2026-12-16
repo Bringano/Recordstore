@@ -4,7 +4,7 @@ export interface Product {
   albumId: number
   albumTitle: string
   artists: string[]
-  discogsReleaseId: number
+  discogsReleaseId: number | null
   packaging: string | null
   packagingProperty: string | null
   pressing: string | null
@@ -35,7 +35,7 @@ export class ApiError extends Error {
   }
 }
 
-async function fetchApi(path: string, method: 'GET' | 'POST' | 'PATCH', token?: string, body?: object, signal?: AbortSignal): Promise<Response> {
+async function fetchApi(path: string, method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', token?: string, body?: object, signal?: AbortSignal): Promise<Response> {
   const headers = new Headers({ Accept: 'application/json' })
   if (token) headers.set('Authorization', 'Bearer ' + token)
   if (body) headers.set('Content-Type', 'application/json')
@@ -54,7 +54,7 @@ async function fetchApi(path: string, method: 'GET' | 'POST' | 'PATCH', token?: 
   throw new ApiError(response.status === 500 && data === null ? 502 : response.status, message)
 }
 
-async function request<T>(path: string, method: 'GET' | 'POST', token?: string, body?: object, signal?: AbortSignal): Promise<T> {
+async function request<T>(path: string, method: 'GET' | 'POST' | 'PUT', token?: string, body?: object, signal?: AbortSignal): Promise<T> {
   const response = await fetchApi(path, method, token, body, signal)
   const data = await response.json().catch(() => null)
   if (data === null) throw new ApiError(response.status, '')
@@ -121,18 +121,73 @@ export function getProducts(token: string, signal?: AbortSignal) {
 }
 
 export type DiscountType = 'PERCENTAGE' | 'FIXED_AMOUNT' | 'FIXED_PRICE'
+export type DefaultDiscountType = Exclude<DiscountType, 'FIXED_PRICE'>
 
-export interface CampaignInput {
+interface CampaignDates {
   name: string
   startDate: string
   endDate: string
-  products: { productId: number; discountType: DiscountType; discountValue: number }[]
+}
+
+export interface CampaignInput extends CampaignDates {
+  products: CampaignProduct[]
+}
+
+export interface CampaignProduct {
+  productId: number
+  discountType: DiscountType
+  discountValue: number
+}
+
+export interface CampaignUpdate extends CampaignDates {
+  defaultDiscountType: DefaultDiscountType | null
+  defaultDiscountValue: number | null
+}
+
+export interface Campaign extends CampaignInput, CampaignUpdate {
+  id: number
+}
+
+const campaignsPath = '/api/campaigns'
+
+export function getActiveCampaigns(token: string, signal?: AbortSignal) {
+  return request<Campaign[]>(campaignsPath, 'GET', token, undefined, signal)
+}
+
+export function getAllCampaigns(token: string, signal: AbortSignal) {
+  return request<Campaign[]>(`${campaignsPath}/all`, 'GET', token, undefined, signal)
+}
+
+export function getCampaign(id: number, token: string, signal: AbortSignal) {
+  return request<Campaign>(`${campaignsPath}/${id}`, 'GET', token, undefined, signal)
 }
 
 export async function createCampaign(campaign: CampaignInput, token: string) {
-  const created = await request<{ id: number }>('/api/campaigns', 'POST', token, campaign)
+  const created = await request<{ id: number }>(campaignsPath, 'POST', token, campaign)
   if (!Number.isSafeInteger(created.id) || created.id < 1) throw new Error('Product Service did not return a campaign ID')
   return created
+}
+
+export async function addCampaignProducts(id: number, products: CampaignInput['products'], token: string) {
+  const updated = await request<Campaign>(`${campaignsPath}/${id}/products`, 'POST', token, { products })
+  if (updated.id !== id) throw new Error('Product Service returned a different campaign ID')
+  return updated
+}
+
+export async function removeCampaignProduct(campaignId: number, productId: number, token: string): Promise<void> {
+  await fetchApi(`${campaignsPath}/${campaignId}/products/${productId}`, 'DELETE', token)
+}
+
+export async function updateCampaignProduct(campaignId: number, productId: number, discount: Omit<CampaignProduct, 'productId'>, token: string) {
+  const updated = await request<CampaignProduct>(`${campaignsPath}/${campaignId}/products/${productId}`, 'PUT', token, discount)
+  if (updated.productId !== productId) throw new Error('Product Service returned a different product ID')
+  return updated
+}
+
+export async function updateCampaign(id: number, campaign: CampaignUpdate, token: string) {
+  const updated = await request<Campaign>(`${campaignsPath}/${id}`, 'PUT', token, campaign)
+  if (updated.id !== id) throw new Error('Product Service returned a different campaign ID')
+  return updated
 }
 
 export async function findProductByRelease(id: number, token: string) {
@@ -150,6 +205,29 @@ export interface ProductInput {
 
 export function createProduct(product: ProductInput, token: string) {
   return request<Product>(productsPath, 'POST', token, product)
+}
+
+export interface ManualProductInput {
+  albumId: number | null
+  albumTitle: string | null
+  albumInfo: string | null
+  artists: string[]
+  departments: string[]
+  genres: string[]
+  releaseYear: number | null
+  media: string
+  packaging: string | null
+  packagingProperty: string | null
+  pressing: string | null
+  coverImageUrl: string | null
+  recordLabels: string[]
+  tracklist: { position: string | null; title: string; duration: string | null; type: string }[]
+}
+
+export async function createManualProduct(product: ManualProductInput, token: string) {
+  const created = await request<Product>(`${productsPath}/manual`, 'POST', token, product)
+  if (!Number.isSafeInteger(created.id) || created.id < 1) throw new Error('Product Service did not return a product ID')
+  return created
 }
 
 export async function updateAlbumInfo(id: number, info: string, token: string): Promise<void> {

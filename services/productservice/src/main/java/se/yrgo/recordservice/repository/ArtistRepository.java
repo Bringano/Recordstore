@@ -8,4 +8,6 @@ import java.util.Optional;
 public interface ArtistRepository extends JpaRepository<Artist, Long> {
 
     Optional<Artist> findByDiscogsId(Long discogsId);
+
+    Optional<Artist> findByNameIgnoreCase(String name);
 }
