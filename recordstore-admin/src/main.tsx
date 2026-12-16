@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { createRoot } from 'react-dom/client'
 import { ArrowDownToLine, ArrowUpRight, Disc3, LockKeyhole, LogIn, LogOut, PackageSearch, Search, Tag } from 'lucide-react'
-import { ApiError, describeError, getProduct, getStock, registerMusicStock, type Product, type Stock, type StockInput } from './api'
+import { ApiError, describeError, getProduct, getStock, registerMusicStock, updateAlbumInfo, type Product, type Stock, type StockInput } from './api'
 import { positiveId } from './ids'
 import { CatalogSearchResults } from './CatalogSearchResults'
 import { CampaignPage } from './CampaignPage'
@@ -148,6 +148,16 @@ function Workspace({ view, token, onLogin, onExpire }: { view: View; token?: str
     return warning
   }
 
+  async function saveAlbumInfo(albumId: number, info: string, jwt: string) {
+    try {
+      await updateAlbumInfo(albumId, info, jwt)
+    } catch (failure) {
+      if (failure instanceof ApiError && failure.status === 401) onExpire()
+      throw failure
+    }
+    setProduct(current => current?.albumId === albumId ? { ...current, albumInfo: info } : current)
+  }
+
   function lookup(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!token) return onLogin()
@@ -227,7 +237,8 @@ function Workspace({ view, token, onLogin, onExpire }: { view: View; token?: str
         </div>
         <div aria-live="polite" ref={stockResult}>
           {product && <section className="results">
-            <ProductDetails product={product} created={false} />
+            <ProductDetails product={product} created={false}
+              onSaveAlbumInfo={token ? info => saveAlbumInfo(product.albumId, info, token) : undefined} />
             {stock && <StockTable key={product.id} rows={stock} onAddStock={token ? (input) => addStock(product.id, input, token) : undefined} />}
           </section>}
         </div>

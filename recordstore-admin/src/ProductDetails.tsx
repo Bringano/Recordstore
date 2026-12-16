@@ -2,8 +2,13 @@ import { useState } from 'react'
 import { Disc3, ExternalLink } from 'lucide-react'
 import type { Product, Stock, StockInput } from './api'
 import { AddStockForm, restockVariant } from './AddStockForm'
+import { AlbumInfoEditor } from './AlbumInfoEditor'
 
-export function ProductDetails({ product, created }: { product: Product; created: boolean }) {
+export function ProductDetails({ product, created, onSaveAlbumInfo }: {
+  product: Product
+  created: boolean
+  onSaveAlbumInfo?: (info: string) => Promise<void>
+}) {
   const [failedCover, setFailedCover] = useState<string | null>(null)
   const cover = product.coverImageUrl
   const metadata = [
@@ -35,7 +40,9 @@ export function ProductDetails({ product, created }: { product: Product; created
           <div><dt>Förpackning</dt><dd>{product.packaging?.toLowerCase().replaceAll('_', ' ') ?? 'Ej angiven'}</dd></div>
           {metadata.map(([label, value]) => value ? <div key={label}><dt>{label}</dt><dd>{value}</dd></div> : null)}
         </dl>
-        {product.albumInfo && <p className="muted album-info">{product.albumInfo}</p>}
+        {onSaveAlbumInfo
+          ? <AlbumInfoEditor key={product.id} info={product.albumInfo} onSave={onSaveAlbumInfo} />
+          : product.albumInfo && <p className="muted album-info">{product.albumInfo}</p>}
         {product.tracklist?.length > 0 && <details className="product-tracklist">
           <summary>Låtlista</summary>
           <ul>{product.tracklist.map((track, index) => <li key={index}>{[track.position, track.title, track.duration].filter(Boolean).join(' · ')}</li>)}</ul>

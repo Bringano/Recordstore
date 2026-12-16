@@ -145,9 +145,12 @@ dialog::backdrop { background: #1c2016ad; }
 .registration-layout input:not([type=radio]), .registration-layout select { margin-top: 5px; }
 .registration-layout select { display: block; width: 100%; padding: 10px; min-height: 46px; border: 1px solid #cbc9bb; border-radius: 3px; font: inherit; background: #fffefa; color: var(--ink); }
 .registration-layout select:disabled { background: #eeede3; }
-.registration-layout textarea { display: block; width: 100%; margin-top: 5px; padding: 10px 13px; resize: vertical; font: inherit; font-weight: 400; color: var(--ink); border: 1px solid #cbc9bb; background: #fffefa; border-radius: 3px; }
+.registration-layout textarea, .album-info-editor textarea { display: block; width: 100%; margin-top: 5px; padding: 10px 13px; resize: vertical; font: inherit; font-weight: 400; color: var(--ink); border: 1px solid #cbc9bb; background: #fffefa; border-radius: 3px; }
 .album-info-hint { margin: 0 0 15px; }
 .album-info { white-space: pre-wrap; overflow-wrap: anywhere; }
+.album-info-editor { margin-top: 14px; }
+.album-info-editor > .session-button { margin: 8px 0 0; }
+.product-details:has(.album-info-editor) { flex: 1; min-width: 0; }
 .registration-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 8px 14px; }
 .wizard-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .wizard-actions .session-button { margin-left: 0; }
@@ -187,6 +190,7 @@ dialog::backdrop { background: #1c2016ad; }
 .campaign-search { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .campaign-search input { flex: 1 1 220px; }
 .campaign-fields { min-width: 0; border: 0; padding: 0; margin: 0; }
+.existing-campaign { margin-bottom: 16px; }
 .campaign-dates, .campaign-discount { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 10px 14px; align-items: start; }
 .campaign-fields input, .campaign-fields select { display: block; margin-top: 5px; }
 .campaign-dates label[for] { margin-bottom: 5px; }
