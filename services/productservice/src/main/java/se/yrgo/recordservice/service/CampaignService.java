@@ -295,6 +295,63 @@ public class CampaignService {
 
 
     @Transactional
+    public CampaignProductResponse updateCampaignProduct(
+            Long campaignId,
+            Long productId,
+            UpdateCampaignProductRequest request) {
+
+        // Check that the campaign exists
+        if (!campaignRepository.existsById(campaignId)) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Campaign not found"
+            );
+        }
+
+        // Find existing campaign-product connection
+        CampaignProduct campaignProduct = campaignProductRepository
+                .findByCampaign_IdAndProduct_Id(campaignId, productId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Product is not part of this campaign"
+                ));
+
+        if (request == null || request.discountValue() == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Discount type and value are required"
+            );
+        }
+
+        // Reuse existing discount validation
+        CampaignProductRequest discountRequest = new CampaignProductRequest(
+                productId,
+                request.discountType(),
+                request.discountValue()
+        );
+
+        try {
+            validateDiscount(discountRequest);
+        } catch (IllegalArgumentException ex) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    ex.getMessage(),
+                    ex
+            );
+        }
+
+        // Update only the discount
+        campaignProduct.setDiscountType(request.discountType());
+        campaignProduct.setDiscountValue(request.discountValue());
+
+        return new CampaignProductResponse(
+                productId,
+                campaignProduct.getDiscountType(),
+                campaignProduct.getDiscountValue()
+        );
+    }
+
+    @Transactional
     public void removeCampaignProduct(Long campaignId, Long productId) {
 
         // Check that the campaign exists

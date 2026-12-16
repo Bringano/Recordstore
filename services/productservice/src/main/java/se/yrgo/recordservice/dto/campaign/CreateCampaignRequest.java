@@ -7,5 +7,6 @@ public record CreateCampaignRequest(
         String name,
         LocalDate startDate,
         LocalDate endDate,
-        List<CampaignProductRequest> products) {
+        List<CampaignProductRequest> products
+) {
 }
