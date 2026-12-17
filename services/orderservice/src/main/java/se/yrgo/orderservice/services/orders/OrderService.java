@@ -70,7 +70,6 @@ public class OrderService {
      */
     @Transactional
     public OrderDto createOrder(CreateOrderDto dto) {
-        // Kontrollera all indata innan något reserveras
         for (CreateOrderLineDto line : dto.lines()) {
             if (line.productId() == null || line.stockItemId() == null) {
                 throw new IllegalArgumentException("productId and stockItemId are required");
@@ -87,7 +86,6 @@ public class OrderService {
                 ProductInfo product = productClient.getProduct(line.productId());
                 StockInfo stock = findStock(line.productId(), line.stockItemId());
 
-                // Kontroll + låsning sker i productservice i ett steg
                 ReservationInfo reservation = productClient.reserve(stock.stockItemId(), line.quantity());
                 reserved.add(reservation.reservationId());
 
@@ -109,7 +107,6 @@ public class OrderService {
             }
             return mapper.toDto(orderRepository.saveAndFlush(order));
         } catch (RuntimeException e) {
-            // Om rad 2 misslyckas ska rad 1:s reservation släppas igen
             reserved.forEach(this::cancelQuietly);
             throw e;
         }
@@ -130,7 +127,6 @@ public class OrderService {
     public OrderDto confirm(String orderNumber, Long userId, boolean admin) {
         Order order = findOwnedOrder(orderNumber, userId, admin);
 
-        // Kontrollera att ingen reservation har gått ut innan något slutförs
         LocalDateTime deadline = LocalDateTime.now(ZoneId.systemDefault()).plusSeconds(30);
         boolean expired = order.getLines().stream()
                 .anyMatch(l -> l.getReservationExpiresAt().isBefore(deadline));
@@ -188,7 +184,6 @@ public class OrderService {
         try {
             productClient.cancelReservation(reservationId);
         } catch (RuntimeException e) {
-            // Reservationen går ut av sig själv efter 15 min
             logger.warn("Could not cancel reservation {}", reservationId, e);
         }
     }

@@ -45,7 +45,6 @@ public class ServiceTokenProvider {
      * @return the token value
      */
     public synchronized String getToken() {
-        // Gör en ny token om den gamla går ut
         if (Instant.now().isAfter(expiresAt.minus(1, ChronoUnit.MINUTES))) {
             Instant now = Instant.now();
             expiresAt = now.plus(15, ChronoUnit.MINUTES);
